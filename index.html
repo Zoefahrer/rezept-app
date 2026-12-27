@@ -321,9 +321,24 @@
 
                     <div class="lg:col-span-7 space-y-6">
                         <div class="bg-white rounded-3xl p-6 shadow-soft border border-gray-100 space-y-6">
-                            <h3 class="font-bold text-slateDark text-base sm:text-lg flex items-center gap-2">
-                                <i class="fa-solid fa-list-check text-cooking"></i> Zubereitung
-                            </h3>
+                            <div class="flex items-center justify-between gap-3">
+                                <h3 class="font-bold text-slateDark text-base sm:text-lg flex items-center gap-2">
+                                    <i class="fa-solid fa-list-check text-cooking"></i> Zubereitung
+                                </h3>
+                                <button type="button" id="read-start" onclick="startReading()" class="px-4 py-2.5 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-volume-high mr-1.5"></i>Vorlesen</button>
+                            </div>
+                            <div id="read-bar" role="group" aria-label="Anleitung vorlesen" class="hidden sticky top-16 sm:top-20 z-20 -mx-3 p-3 rounded-2xl bg-white border border-gray-200 shadow-card space-y-2">
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="moveReading(-1)" aria-label="Schritt zurück" class="w-12 h-12 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark"><i class="fa-solid fa-backward-step"></i></button>
+                                    <button type="button" onclick="toggleReading()" class="flex-1 h-12 rounded-xl bg-cooking text-white text-base font-bold"><i id="read-icon" class="fa-solid fa-stop mr-1.5"></i><span id="read-label"></span></button>
+                                    <button type="button" id="read-next" onclick="moveReading(1)" aria-label="Nächster Schritt" class="w-12 h-12 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark disabled:opacity-40"><i class="fa-solid fa-forward-step"></i></button>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+                                    <span id="read-place" class="whitespace-nowrap"></span>
+                                    <button type="button" onclick="stopReading()" class="py-1 text-slateMuted underline">Beenden</button>
+                                </div>
+                                <label class="flex items-center gap-2 text-xs font-semibold"><input type="checkbox" id="read-wait" onchange="rememberReadWait(this.checked)" class="h-5 w-5"> Nach jedem Schritt anhalten</label>
+                            </div>
                             <div id="detail-instructions-list" class="space-y-4"></div>
                         </div>
                     </div>
@@ -376,7 +391,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 23</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 24</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -855,6 +870,7 @@
 
         function switchView(viewName, recipeId = null) {
             activeView = viewName;
+            if (viewName !== 'detail') stopReading();
             document.getElementById('view-recipes').classList.add('hidden');
             document.getElementById('view-favorites').classList.add('hidden');
             document.getElementById('view-shopping').classList.add('hidden');
@@ -1065,12 +1081,161 @@
             if (!currentRecipeDetail) return;
             const container = document.getElementById('detail-instructions-list');
             container.innerHTML = (currentRecipeDetail.instructions || []).map((step, idx) => `
-                <div class="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
+                <div data-step="${idx}" class="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
                     <div class="w-7 h-7 rounded-lg bg-slateDark text-white font-bold text-xs flex items-center justify-center flex-shrink-0">${idx + 1}</div>
                     <p class="text-sm font-medium text-slateDark pt-0.5">${esc(step)}</p>
                 </div>
             `).join('');
+            refreshReader();
         }
+
+        // ---------- Anleitung vorlesen (Stimme des Geräts, geht auch ohne Internet) ----------
+        const reader = { recipeId: null, key: '', step: 0, part: 0, state: 'aus', run: 0, lock: null, voice: null }; // state: aus, liest, steht
+        let readerSpeech = null; // festhalten, sonst brechen manche Browser mittendrin ab
+        const readEl = id => document.getElementById('read-' + id);
+
+        // Abkürzungen ausschreiben, die eine Computerstimme sonst buchstabiert
+        function speakable(text) {
+            return text.replace(/\bz\. ?B\./g, 'zum Beispiel').replace(/\bd\. ?h\./g, 'das heißt').replace(/\bca\./gi, 'circa').replace(/\bbzw\./g, 'beziehungsweise')
+                .replace(/\bevtl\./gi, 'eventuell').replace(/\bggf\./gi, 'gegebenenfalls').replace(/\bmind\./gi, 'mindestens').replace(/(\d)\.(\d)/g, '$1,$2').replace(/\bmin\b\.?/gi, 'Minuten').replace(/\bStd\.?(?![a-zäöü])/g, 'Stunden').replace(/\bSek\.?(?![a-zäöü])/g, 'Sekunden')
+                .replace(/(\d) ?°\s?C?/g, '$1 Grad').replace(/(\d) ?[–-] ?(\d)/g, '$1 bis $2').replace(/ ?[×x] ?(?=\d)/g, ' mal ')
+                .replace(/(\d) ?kg\b/g, '$1 Kilo').replace(/(\d) ?g\b/g, '$1 Gramm').replace(/(\d) ?ml\b/g, '$1 Milliliter').replace(/(\d) ?cm\b/g, '$1 Zentimeter').replace(/(\d) ?l\b/g, '$1 Liter')
+                .replace(/\bEL\b/g, 'Esslöffel').replace(/\bTL\b/g, 'Teelöffel').replace(/\bMsp\.?/g, 'Messerspitze').replace(/\bPck\.?/g, 'Päckchen')
+                .replace(/1\/2/g, 'halbe').replace(/\[\?\]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        // In Sätzen vorlesen: So geht es nach „Stopp“ am Anfang des Satzes weiter
+        const readParts = step => (speakable(step).match(/[^.!?]+(?:[.!?]+(?!\s|$)[^.!?]*)*[.!?]*/g) || []).map(t => t.trim()).filter(t => /[\p{L}\d]/u.test(t));
+        const readSteps = () => (currentRecipeDetail?.instructions || []);
+
+        function germanVoice() {
+            const voices = speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang));
+            return voices.find(v => v.localService && /^de[-_]DE/i.test(v.lang)) || voices.find(v => v.localService) || (navigator.onLine && voices[0]) || null;
+        }
+        window.speechSynthesis?.getVoices(); // manche Browser laden die Stimmen erst nach der ersten Frage
+
+        function speakPart() {
+            const run = ++reader.run, steps = readSteps();
+            let parts = readParts(steps[reader.step] || '');
+            while (reader.part >= parts.length) {
+                const waits = readEl('wait').checked && parts.length;
+                reader.part = 0;
+                if (++reader.step >= steps.length) { stopReading(); showToast('Fertig vorgelesen. Guten Appetit!'); return; }
+                if (waits) { reader.state = 'steht'; renderReader(true); return; }
+                parts = readParts(steps[reader.step]);
+            }
+            reader.state = 'liest';
+            renderReader(reader.part === 0);
+            const speech = readerSpeech = new SpeechSynthesisUtterance((reader.part === 0 ? `Schritt ${reader.step + 1}. ` : '') + parts[reader.part]);
+            speech.lang = 'de-DE';
+            speech.rate = 0.95;
+            const voice = germanVoice();
+            if (voice) speech.voice = voice;
+            let started = false;
+            speech.onstart = () => { started = true; };
+            speech.onend = () => { if (run === reader.run) { reader.part++; speakPart(); } };
+            const failed = why => {
+                if (run !== reader.run) return;
+                console.error('Vorlesen:', why);
+                holdReading();
+                showToast('Das Vorlesen klappt gerade nicht. Ist auf dem Gerät eine deutsche Stimme installiert?');
+            };
+            speech.onerror = e => failed(e.error);
+            setTimeout(() => { if (!started && !speechSynthesis.speaking) failed('startet nicht'); }, 5000);
+            speechSynthesis.speak(speech);
+        }
+
+        // Nach dem Abbrechen braucht mancher Browser einen Moment, bevor er wieder spricht
+        function restartSpeech() {
+            reader.run++;
+            const run = reader.run;
+            if (!speechSynthesis.speaking && !speechSynthesis.pending) { speakPart(); return; }
+            speechSynthesis.cancel();
+            setTimeout(() => { if (run === reader.run) speakPart(); }, 120);
+        }
+
+        function startReading(step = 0) {
+            if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('Dieser Browser kann nicht vorlesen.'); return; }
+            if (!readSteps().some(s => readParts(s).length)) { showToast('Dieses Rezept hat keine Anleitung.'); return; }
+            Object.assign(reader, { recipeId: currentRecipeDetail.id, key: readSteps().join('\n'), step, part: 0, state: 'liest' });
+            keepScreenOn();
+            restartSpeech();
+        }
+
+        // „Stopp“: Stelle merken. „Weiter“: am Anfang des unterbrochenen Satzes fortsetzen.
+        function holdReading() {
+            if (reader.state === 'aus') return;
+            reader.run++;
+            window.speechSynthesis?.cancel();
+            reader.state = 'steht';
+            renderReader();
+        }
+        function toggleReading() {
+            if (reader.state === 'liest') { holdReading(); return; }
+            reader.state = 'liest';
+            keepScreenOn();
+            restartSpeech();
+        }
+        function moveReading(direction) {
+            const last = readSteps().length - 1;
+            // „Zurück“ mitten im Schritt springt erst an dessen Anfang
+            const step = direction < 0 && reader.part > 0 ? reader.step : reader.step + direction;
+            if (step > last) return;
+            reader.step = Math.max(0, step);
+            reader.part = 0;
+            reader.state = 'liest';
+            keepScreenOn();
+            restartSpeech();
+        }
+        function stopReading() {
+            if (reader.state === 'aus') return;
+            reader.run++;
+            window.speechSynthesis?.cancel();
+            reader.state = 'aus';
+            reader.lock?.release().catch(() => {});
+            reader.lock = null;
+            renderReader();
+        }
+
+        // Bildschirm anlassen, sonst verstummen viele Handys beim Sperren
+        async function keepScreenOn() {
+            if (reader.lock || !navigator.wakeLock) return;
+            try {
+                const lock = await navigator.wakeLock.request('screen');
+                if (reader.state === 'aus' || reader.lock) { lock.release().catch(() => {}); return; }
+                reader.lock = lock;
+                lock.addEventListener('release', () => { if (reader.lock === lock) reader.lock = null; });
+            } catch (e) { /* geht auch ohne */ }
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && reader.state !== 'aus') keepScreenOn(); });
+        window.addEventListener('pagehide', () => window.speechSynthesis?.cancel());
+
+        function renderReader(scroll = false) {
+            const on = reader.state !== 'aus', reading = reader.state === 'liest', steps = readSteps();
+            readEl('start').classList.toggle('hidden', on || !steps.length);
+            readEl('bar').classList.toggle('hidden', !on);
+            readEl('label').textContent = reading ? 'Stopp' : 'Weiter';
+            readEl('icon').className = `fa-solid ${reading ? 'fa-stop' : 'fa-play'} mr-1.5`;
+            readEl('place').textContent = `Schritt ${reader.step + 1} von ${steps.length}`;
+            readEl('next').disabled = reader.step >= steps.length - 1;
+            document.querySelectorAll('#detail-instructions-list [data-step]').forEach(el => {
+                const active = on && Number(el.dataset.step) === reader.step;
+                el.classList.toggle('border-cooking', active);
+                el.classList.toggle('bg-orange-50', active);
+                el.classList.toggle('bg-gray-50', !active);
+                el.classList.toggle('border-gray-100', !active);
+                if (active && scroll) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+
+        // Wird nach jedem Neuzeichnen der Anleitung aufgerufen, z.B. wenn sich in der Familie etwas geändert hat
+        function refreshReader() {
+            if (reader.state !== 'aus' && (reader.recipeId !== currentRecipeDetail?.id || reader.key !== readSteps().join('\n'))) stopReading();
+            renderReader();
+        }
+
+        function rememberReadWait(on) { try { localStorage.setItem('gourmetchef_vorlesen_warten', on ? 'ja' : ''); } catch (e) { /* nicht schlimm */ } }
+        try { readEl('wait').checked = !!localStorage.getItem('gourmetchef_vorlesen_warten'); } catch (e) { /* Standard */ }
 
         function addRecipeToShoppingList() {
             if (!currentRecipeDetail) return;
@@ -1658,6 +1823,7 @@
                 setAiStatus('Dieser Browser kann keinen Ton aufnehmen. Bitte die App in Chrome oder Safari öffnen.', true);
                 return;
             }
+            holdReading(); // sonst nimmt das Mikrofon die Vorlesestimme auf
             discardRecording();
             const id = recorderId;
             recorderStarting = true;
@@ -3784,6 +3950,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         function stop() {
             stopListening.forEach(f => f());
             stopListening = [];
+            stopReading();
             cloud.ready = false;
             currentId = null;
             family = null;
