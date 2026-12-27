@@ -450,7 +450,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 30</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 31</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -471,7 +471,7 @@
                         <p class="text-xs font-semibold text-slateMuted">Handgeschriebener Zettel, Kochbuchseite oder fertiges Gericht. Mehrere Seiten bitte der Reihe nach, bis zu 6.</p>
                         <div class="flex gap-2">
                             <button type="button" id="ai-camera-button" onclick="aiEl('camera').click()" class="flex-1 px-3 py-3 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-camera mr-1.5"></i><span id="ai-camera-label">Foto aufnehmen</span></button>
-                            <button type="button" onclick="aiEl('photo').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-image mr-1.5"></i>Bild auswählen</button>
+                            <button type="button" onclick="aiEl('photo').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-image mr-1.5"></i><span data-gallery>Aus der Galerie</span></button>
                         </div>
                         <input type="file" id="ai-camera" accept="image/*" capture="environment" class="hidden" aria-label="Foto aufnehmen" onchange="addAiPhotos(this)">
                         <input type="file" id="ai-photo" accept="image/*" multiple class="hidden" aria-label="Bilder auswählen" onchange="addAiPhotos(this)">
@@ -566,7 +566,18 @@
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label for="image-query" class="block text-xs font-extrabold uppercase text-slateDark mb-1">Passendes Bild (Optional)</label>
+                            <label for="image-query" class="block text-xs font-extrabold uppercase text-slateDark mb-1">Bild (Optional)</label>
+                            <div id="image-preview-box" class="hidden relative h-44 mb-2 rounded-xl overflow-hidden bg-gray-100">
+                                <img id="image-preview" alt="Gewähltes Rezeptbild" class="w-full h-full object-cover">
+                                <button type="button" onclick="removeImage()" aria-label="Bild entfernen" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white text-slateDark shadow-sm"><i class="fa-solid fa-xmark text-sm"></i></button>
+                            </div>
+                            <div class="flex gap-2 mb-2">
+                                <button type="button" id="own-camera-button" onclick="document.getElementById('own-camera').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-camera mr-1.5"></i>Kamera</button>
+                                <button type="button" onclick="document.getElementById('own-photo').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-image mr-1.5"></i><span data-gallery>Aus der Galerie</span></button>
+                            </div>
+                            <input type="file" id="own-camera" accept="image/*" capture="environment" class="hidden" aria-label="Rezeptbild aufnehmen" onchange="chooseOwnPhoto(this)">
+                            <input type="file" id="own-photo" accept="image/*" class="hidden" aria-label="Rezeptbild auswählen" onchange="chooseOwnPhoto(this)">
+                            <p class="mb-1 text-xs font-semibold text-slateMuted">Oder ein passendes Foto im Internet suchen:</p>
                             <div class="flex gap-2">
                                 <input type="text" id="image-query" placeholder="Leer lassen: Suche nach dem Rezept-Titel" onkeydown="if(event.key==='Enter'){event.preventDefault();findRecipeImages()}"
                                        class="min-w-0 flex-grow px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none">
@@ -574,7 +585,7 @@
                             </div>
                             <p id="image-status" role="status" class="hidden mt-2 text-xs font-semibold text-slateMuted"></p>
                             <div id="image-results" class="hidden mt-2 grid grid-cols-3 gap-2"></div>
-                            <input type="url" id="form-image" aria-label="Eigene Bild-Adresse" placeholder="Oder eigene Bild-Adresse: https://…" oninput="imageCredit = null; markChosenImage()"
+                            <input type="url" id="form-image" aria-label="Eigene Bild-Adresse" placeholder="Oder eigene Bild-Adresse: https://…" oninput="ownPhoto = ''; imageCredit = null; markChosenImage()"
                                    class="mt-2 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none">
                         </div>
 
@@ -814,7 +825,7 @@
                 <div id="receipt-photos" class="hidden flex gap-2 overflow-x-auto"></div>
                 <div id="receipt-source" class="flex gap-2">
                     <button type="button" id="receipt-camera-button" onclick="document.getElementById('receipt-camera').click()" class="flex-1 px-3 py-3 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60"><i class="fa-solid fa-camera mr-1.5"></i><span id="receipt-camera-label">Foto aufnehmen</span></button>
-                    <button type="button" id="receipt-file-button" onclick="document.getElementById('receipt-file').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold disabled:opacity-60"><i class="fa-solid fa-image mr-1.5"></i>Bild auswählen</button>
+                    <button type="button" id="receipt-file-button" onclick="document.getElementById('receipt-file').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold disabled:opacity-60"><i class="fa-solid fa-image mr-1.5"></i><span data-gallery>Aus der Galerie</span></button>
                 </div>
                 <input type="file" id="receipt-camera" accept="image/*" capture="environment" class="hidden" aria-label="Kassenbon aufnehmen" onchange="addReceiptPhotos(this)">
                 <input type="file" id="receipt-file" accept="image/*" multiple class="hidden" aria-label="Bilder vom Kassenbon auswählen" onchange="addReceiptPhotos(this)">
@@ -1282,6 +1293,7 @@
         // Früheres Platzhalterfoto zählt als "kein Bild"
         function realImage(r) {
             const url = String(r.image || '');
+            if (isOwnPhoto(url)) return url;
             return /^https?:/.test(url) && !url.includes('photo-1495521821757-a1efb6729352') ? url : '';
         }
 
@@ -1667,11 +1679,12 @@
             
             document.getElementById('form-time').value = recipe.time || 30;
             document.getElementById('form-servings').value = recipe.servings || 4;
-            document.getElementById('form-image').value = realImage(recipe);
+            const picture = realImage(recipe);
+            document.getElementById('form-image').value = isOwnPhoto(picture) ? '' : picture;
             document.getElementById('form-ingredients').value = (recipe.ingredients || []).join('\n');
             document.getElementById('form-instructions').value = (recipe.instructions || []).join('\n');
             resetAiPanel('change');
-            resetImagePicker(recipe.imageCredit || null);
+            resetImagePicker(recipe.imageCredit || null, isOwnPhoto(picture) ? picture : '');
             resetAmounts();
 
             document.getElementById('recipe-modal').classList.remove('hidden');
@@ -1680,6 +1693,7 @@
         function saveRecipeFromForm(e) {
             e.preventDefault();
             if (!canEditRecipes()) return;
+            if (photoBusy) { showToast('Das Bild wird noch vorbereitet, bitte kurz warten.'); return; }
             const editId = document.getElementById('form-edit-id').value;
 
             const recipeData = {
@@ -1691,8 +1705,8 @@
                 free: readFree(),
                 time: parseInt(document.getElementById('form-time').value) || 30,
                 servings: parseInt(document.getElementById('form-servings').value) || 4,
-                image: document.getElementById('form-image').value.trim(),
-                imageCredit: document.getElementById('form-image').value.trim() ? imageCredit : null,
+                image: formImage(),
+                imageCredit: !ownPhoto && formImage() ? imageCredit : null,
                 createdAt: (editId && recipes.find(r => r.id === editId)?.createdAt) || Date.now(),
                 isFavorite: editId ? (recipes.find(r => r.id === editId)?.isFavorite || false) : false,
                 ingredients: document.getElementById('form-ingredients').value.split('\n').filter(Boolean),
@@ -2520,7 +2534,8 @@ Regeln:
             document.getElementById('form-ingredients').value = recipe.ingredients.join('\n');
             document.getElementById('form-instructions').value = recipe.instructions.join('\n');
             resetAmounts();
-            if (recipe.imageSearch && !document.getElementById('form-image').value.trim()) {
+            markChosenImage();
+            if (recipe.imageSearch && !formImage() && !photoBusy) {
                 document.getElementById('image-query').value = recipe.imageSearch;
                 findRecipeImages(true);
             }
@@ -3954,8 +3969,11 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             el.classList.toggle('hidden', !text);
         }
 
-        function resetImagePicker(credit) {
+        function resetImagePicker(credit, photo = '') {
             imageRunId++;
+            photoRun++;
+            photoBusy = false;
+            ownPhoto = photo;
             imageCredit = credit;
             imageChoices = [];
             document.getElementById('image-query').value = '';
@@ -3963,7 +3981,90 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             document.getElementById('image-results').classList.add('hidden');
             document.getElementById('image-results').innerHTML = '';
             setImageStatus('');
+            showImagePreview();
         }
+
+        // ---------- Eigenes Rezeptbild (Kamera oder Galerie) ----------
+        // Liegt verkleinert direkt im Rezept: dadurch offline, im Backup, beim Tauschen und für die Familie dabei
+        const PHOTO_CHARS = 90000; // rund 65 KB je Bild
+        let ownPhoto = '';
+        let photoRun = 0, photoBusy = false;
+
+        const isOwnPhoto = v => typeof v === 'string' && v.length <= 200000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
+        const formImage = () => ownPhoto || document.getElementById('form-image').value.trim();
+
+        // Verkleinert ein Bild, bis es in die erlaubte Länge passt
+        async function fitPhoto(src, maxChars = PHOTO_CHARS) {
+            const img = new Image();
+            img.src = src;
+            try { await img.decode(); } catch (e) { throw aiError('Dieses Bild kann der Browser nicht öffnen. Bitte JPG oder PNG verwenden.'); }
+            const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+            for (let side = 1000; ; side *= 0.8) {
+                const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                pen.fillStyle = '#ffffff'; // durchsichtige Stellen würden sonst schwarz
+                pen.fillRect(0, 0, canvas.width, canvas.height);
+                pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+                for (const quality of [0.8, 0.7, 0.6]) {
+                    const data = canvas.toDataURL('image/jpeg', quality);
+                    if (data.length <= maxChars || side < 100) return data;
+                }
+            }
+        }
+
+        async function chooseOwnPhoto(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file) return;
+            imageRunId++; // eine laufende Bildersuche soll das eigene Bild nicht ersetzen
+            document.getElementById('image-search').disabled = false;
+            const run = ++photoRun, url = URL.createObjectURL(file);
+            photoBusy = true;
+            setImageStatus('Bild wird vorbereitet …');
+            try {
+                const data = await fitPhoto(url);
+                if (run !== photoRun) return;
+                ownPhoto = data;
+                imageCredit = null;
+                document.getElementById('form-image').value = '';
+                markChosenImage();
+                setImageStatus('');
+            } catch (e) {
+                if (run !== photoRun) return;
+                console.error('Eigenes Bild:', e);
+                setImageStatus(e.friendly ? e.message : 'Das Bild ließ sich nicht verwenden. Bitte ein anderes versuchen.');
+            } finally {
+                URL.revokeObjectURL(url);
+                if (run === photoRun) photoBusy = false;
+            }
+        }
+
+        function removeImage() {
+            ownPhoto = '';
+            imageCredit = null;
+            document.getElementById('form-image').value = '';
+            markChosenImage();
+        }
+
+        function showImagePreview() {
+            const src = realImage({ image: formImage() }), img = document.getElementById('image-preview');
+            document.getElementById('image-preview-box').classList.toggle('hidden', !src);
+            if (src) img.src = src; else img.removeAttribute('src');
+        }
+
+        // Beim Verschicken teilen sich alle eigenen Bilder den Platz in einem Datenbank-Eintrag (höchstens 1 MB)
+        async function packForShare(list) {
+            const own = list.filter(r => isOwnPhoto(r.image)).length;
+            if (!own) return list;
+            const room = Math.floor(700000 / own);
+            return Promise.all(list.map(async r => isOwnPhoto(r.image) && r.image.length > room ? { ...r, image: await fitPhoto(r.image, room) } : r));
+        }
+
+        // Am PC gibt es keine Galerie, und "Foto aufnehmen" öffnet dort nur die Dateiauswahl
+        const onPhone = matchMedia('(pointer: coarse)').matches;
+        document.getElementById('own-camera-button').classList.toggle('hidden', !onPhone);
+        document.querySelectorAll('[data-gallery]').forEach(el => { el.textContent = onPhone ? 'Aus der Galerie' : 'Bild auswählen'; });
 
         // Deutscher Titel -> kurzer englischer Suchbegriff, dafür gibt es viel mehr Fotos
         async function imageTermFromTitle(title) {
@@ -4042,13 +4143,17 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         function chooseImage(i) {
             const img = imageChoices[i];
             if (!img) return;
+            photoRun++; // ein noch laufendes eigenes Bild verwerfen
+            photoBusy = false;
+            ownPhoto = '';
             document.getElementById('form-image').value = img.url;
             imageCredit = img.credit;
             markChosenImage();
         }
 
         function markChosenImage() {
-            const url = document.getElementById('form-image').value.trim();
+            const url = formImage();
+            showImagePreview();
             document.querySelectorAll('#image-results [data-image]').forEach(el => {
                 const chosen = imageChoices[el.dataset.image].url === url;
                 el.classList.toggle('border-cooking', chosen);
@@ -4180,7 +4285,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             const number = (v, fallback, max) => Math.min(max, Math.max(1, Math.round(Number(v)) || fallback));
             const mainCategory = mainKey(r?.mainCategory);
             const subs = SUBCATEGORIES[mainCategory].filter(x => x !== 'Alle');
-            const image = /^https:\/\//.test(r?.image) ? text(r.image, 1000) : '';
+            const image = /^https:\/\//.test(r?.image) ? text(r.image, 1000) : isOwnPhoto(r?.image) ? r.image : '';
             const clean = {
                 title: text(r?.title, 200), mainCategory,
                 subcategory: subs.includes(r?.subcategory) ? r.subcategory : defaultSubcategory(mainCategory),
@@ -4310,7 +4415,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             input.value = '';
             if (!file || !canEditRecipes()) return;
             try {
-                if (file.size > 30e6) throw aiError('Diese Datei ist zu groß für ein Backup.');
+                if (file.size > 200e6) throw aiError('Diese Datei ist zu groß für ein Backup.');
                 backup = parseBackup(await file.text());
             } catch (e) {
                 console.error('Backup:', e);
@@ -4903,11 +5008,16 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         // Viele Rezepte auf einmal, wartet auf die Bestätigung der Datenbank
         cloud.saveRecipes = async list => {
             const target = currentId;
-            for (let i = 0; i < list.length; i += 400) {
-                const batch = writeBatch(db);
-                list.slice(i, i + 400).forEach(r => { const { id, ...data } = clean(r); batch.set(doc(recipesOf(target), id), data); });
-                await batch.commit();
+            // Höchstens 400 Rezepte und rund 5 MB je Paket, mehr nimmt die Datenbank nicht auf einmal an
+            let batch = writeBatch(db), count = 0, size = 0;
+            for (const r of list) {
+                const { id, ...data } = clean(r), length = JSON.stringify(data).length;
+                if (count && (count >= 400 || size + length > 5e6)) { await batch.commit(); batch = writeBatch(db); count = size = 0; }
+                batch.set(doc(recipesOf(target), id), data);
+                count++;
+                size += length;
             }
+            if (count) await batch.commit();
         };
         cloud.deleteRecipe = id => { deleteDoc(doc(recipesOf(currentId), id)).catch(saveFailed); };
         cloud.saveShopping = items => {
@@ -5003,10 +5113,11 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             const code = randomCode();
             const expires = Date.now() + 30 * 24 * 60 * 60 * 1000;
             const profileRef = doc(db, 'users', user.uid);
+            const packed = await packForShare(chosen);
             const batch = writeBatch(db);
             batch.set(doc(db, 'shares', code), {
                 createdBy: user.uid, from: displayName(), expiresAt: Timestamp.fromMillis(expires),
-                recipes: chosen.map(r => { const { id, createdAt, isFavorite, ...copy } = clean(r); return copy; })
+                recipes: packed.map(r => { const { id, createdAt, isFavorite, ...copy } = clean(r); return copy; })
             });
             // Eigene Codes merken, damit abgelaufene wieder gelöscht werden
             const changes = { [`shares.${code}`]: expires };
