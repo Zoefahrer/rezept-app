@@ -176,11 +176,12 @@
                     <div class="w-20 h-20 bg-orange-50 text-cooking rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
                         <i class="fa-solid fa-cookie-bite"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-slateDark mb-1">Keine Rezepte gefunden</h3>
-                    <p class="text-sm text-slateMuted max-w-sm mx-auto mb-6">Passe deine Filter an oder füge ein neues Rezept hinzu!</p>
+                    <h3 class="text-lg font-bold text-slateDark mb-1" id="empty-title">Keine Rezepte gefunden</h3>
+                    <p class="text-sm text-slateMuted max-w-sm mx-auto mb-6" id="empty-text">Passe deine Filter an oder füge ein neues Rezept hinzu!</p>
                     <button onclick="openImportModal()" class="px-5 py-2.5 bg-cooking text-white font-bold text-sm rounded-xl hover:bg-cookingHover shadow-md transition-all">
                         <i class="fa-solid fa-plus mr-2"></i>Neues Rezept hinzufügen
                     </button>
+                    <button type="button" id="empty-samples" onclick="addSamples()" class="hidden mt-3 mx-auto px-5 py-2.5 bg-slateDark text-white font-bold text-sm rounded-xl shadow-md">10 Beispielrezepte hinzufügen</button>
                 </div>
 
             </div>
@@ -343,7 +344,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 17</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 18</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="flex-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link</button>
@@ -628,6 +629,14 @@
                     <button type="button" id="account-join" onclick="cloud.joinFamily()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60">Beitreten</button>
                 </div>
             </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-sm">Beispielrezepte</h4>
+                <p id="samples-text" class="text-xs font-medium text-slateMuted"></p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="samples-add" onclick="addSamples()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold"></button>
+                    <button type="button" id="samples-remove" onclick="removeSamples()" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold"></button>
+                </div>
+            </div>
             <p id="account-status" role="status" class="hidden text-sm font-semibold"></p>
             <button type="button" onclick="cloud.signOut()" class="w-full py-2.5 rounded-xl border border-gray-200 font-bold text-sm">Abmelden</button>
         </div>
@@ -749,6 +758,7 @@
 
             document.getElementById('recipe-count-badge').textContent = filtered.length;
             document.getElementById('empty-state').classList.toggle('hidden', filtered.length > 0);
+            renderSamples();
             grid.innerHTML = filtered.map(r => createRecipeCardHtml(r)).join('');
         }
 
@@ -1069,6 +1079,7 @@
             showStatus('account-status', '');
             document.getElementById('account-code').classList.add('hidden');
             document.getElementById('account-join-code').value = '';
+            renderSamples();
             document.getElementById('account-modal').classList.remove('hidden');
         }
         function closeAccount() { document.getElementById('account-modal').classList.add('hidden'); }
@@ -1522,6 +1533,70 @@ Regeln:
             }
         }
 
+        // ---------- Beispielrezepte ----------
+        const SAMPLES = [
+            {"title": "Tagliatelle Bolognese", "mainCategory": "kochen", "subcategory": "Hauptspeise", "time": 90, "servings": 4, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Tagliatelle_al_rag%C3%B9_%28image_modified%29.jpg/960px-Tagliatelle_al_rag%C3%B9_%28image_modified%29.jpg", "imageCredit": {"text": "Ivan Vighetto, CC BY-SA 3.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Tagliatelle_al_rag%C3%B9_(image_modified).jpg"}, "ingredients": ["400 g Tagliatelle", "400 g gemischtes Hackfleisch", "1 Zwiebel", "2 Möhren", "1 Stange Staudensellerie", "2 Knoblauchzehen", "3 EL Olivenöl", "2 EL Tomatenmark", "150 ml trockener Rotwein (oder Gemüsebrühe)", "800 g gehackte Tomaten (Dose)", "1 Lorbeerblatt", "1 TL getrockneter Oregano", "60 g Parmesan", "Salz und Pfeffer"], "instructions": ["Zwiebel, Möhren, Sellerie und Knoblauch schälen oder putzen und sehr fein würfeln.", "Olivenöl in einem großen Topf erhitzen und das Hackfleisch darin kräftig krümelig braten, bis es braun ist und keine rosa Stellen mehr hat.", "Das Gemüse zugeben und 5 Minuten mitbraten. Tomatenmark einrühren und kurz anrösten.", "Mit dem Rotwein ablöschen und fast vollständig einkochen lassen.", "Tomaten, Lorbeerblatt und Oregano zugeben, salzen und pfeffern. Halb zugedeckt bei kleiner Hitze 60 Minuten köcheln lassen und ab und zu umrühren.", "Kurz vor Ende die Tagliatelle in reichlich Salzwasser nach Packungsangabe bissfest kochen.", "Lorbeerblatt entfernen, die Nudeln mit der Soße mischen und mit frisch geriebenem Parmesan servieren."], "nutrition": {"kcal": 3249, "protein": 161, "carbs": 345, "fat": 129, "weight": 2100}},
+            {"title": "Käsespätzle mit Röstzwiebeln", "mainCategory": "kochen", "subcategory": "Hauptspeise", "time": 45, "servings": 4, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/2015_0718_K%C3%A4sesp%C3%A4tzle_S%C3%B6lden.jpg/960px-2015_0718_K%C3%A4sesp%C3%A4tzle_S%C3%B6lden.jpg", "imageCredit": {"text": "Takeaway, CC BY-SA 4.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:2015_0718_K%C3%A4sesp%C3%A4tzle_S%C3%B6lden.jpg"}, "ingredients": ["400 g Weizenmehl Type 405", "5 Eier", "150 ml Mineralwasser mit Kohlensäure", "1 TL Salz", "300 g würziger Bergkäse", "3 Zwiebeln", "50 g Butter", "1 Bund Schnittlauch", "Pfeffer und Muskatnuss"], "instructions": ["Mehl, Eier, Mineralwasser und Salz mit einem Kochlöffel schlagen, bis der Teig zäh ist und Blasen wirft. 15 Minuten ruhen lassen.", "Zwiebeln schälen, in feine Ringe schneiden und in der Butter bei mittlerer Hitze in etwa 15 Minuten goldbraun braten.", "Käse reiben. Den Backofen auf 150 °C Ober- und Unterhitze vorheizen und eine Auflaufform hineinstellen.", "Den Teig portionsweise durch eine Spätzlepresse oder einen Spätzlehobel in siedendes Salzwasser drücken. Sobald die Spätzle oben schwimmen, mit der Schaumkelle herausheben.", "Spätzle und Käse abwechselnd in die warme Form schichten, mit Pfeffer und Muskat würzen und im Ofen 5 Minuten schmelzen lassen.", "Mit den Röstzwiebeln und Schnittlauchröllchen bestreuen und sofort servieren."], "nutrition": {"kcal": 3437, "protein": 164, "carbs": 304, "fat": 170, "weight": 1500}},
+            {"title": "Chili con Carne", "mainCategory": "kochen", "subcategory": "Hauptspeise", "time": 60, "servings": 4, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Bowl_of_chili.jpg/960px-Bowl_of_chili.jpg", "imageCredit": {"text": "Carstor, CC BY-SA 2.5, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Bowl_of_chili.jpg"}, "ingredients": ["500 g Rinderhackfleisch", "2 Zwiebeln", "2 Knoblauchzehen", "1 rote Paprika", "2 EL Rapsöl", "2 EL Tomatenmark", "2 TL Paprikapulver edelsüß", "1 TL gemahlener Kreuzkümmel", "1 TL Chilipulver", "800 g gehackte Tomaten (Dose)", "200 ml Gemüsebrühe", "500 g Kidneybohnen (Dose, abgetropft)", "100 g Tortillachips", "Salz und Pfeffer"], "instructions": ["Zwiebeln und Knoblauch schälen und fein hacken. Paprika entkernen und würfeln.", "Öl in einem großen Topf stark erhitzen und das Hackfleisch darin krümelig braun braten.", "Zwiebeln, Knoblauch und Paprika 5 Minuten mitbraten. Tomatenmark und Gewürze einrühren und kurz anrösten.", "Tomaten und Brühe zugeben und alles offen bei kleiner Hitze 30 Minuten köcheln lassen.", "Bohnen in einem Sieb abspülen, untermischen und weitere 10 Minuten mitköcheln.", "Mit Salz, Pfeffer und Chili abschmecken und mit den Tortillachips servieren."], "nutrition": {"kcal": 2613, "protein": 164, "carbs": 189, "fat": 122, "weight": 2100}},
+            {"title": "Kartoffelsuppe mit Würstchen", "mainCategory": "kochen", "subcategory": "Suppe", "time": 45, "servings": 4, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Potato_soup_with_Spicy_sausage%2C_2011.jpg/960px-Potato_soup_with_Spicy_sausage%2C_2011.jpg", "imageCredit": {"text": "Joselu Blanco, CC BY 2.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Potato_soup_with_Spicy_sausage,_2011.jpg"}, "ingredients": ["800 g mehligkochende Kartoffeln", "2 Möhren", "1 Stange Lauch", "100 g Knollensellerie", "1 Zwiebel", "2 EL Butter", "1200 ml Gemüsebrühe", "1 TL getrockneter Majoran", "150 ml Sahne", "4 Wiener Würstchen", "2 Frühlingszwiebeln", "Salz, Pfeffer und Muskatnuss"], "instructions": ["Kartoffeln, Möhren, Sellerie und Zwiebel schälen und würfeln. Den Lauch gründlich waschen und in Ringe schneiden.", "Butter in einem großen Topf zerlassen und das Gemüse ohne die Kartoffeln darin 5 Minuten andünsten.", "Kartoffeln, Brühe und Majoran zugeben, aufkochen und zugedeckt 20 Minuten weich kochen.", "Etwa zwei Drittel der Suppe pürieren, damit sie sämig wird und trotzdem Stücke behält.", "Sahne einrühren. Die Würstchen in Scheiben schneiden und in der heißen Suppe 5 Minuten erwärmen, ohne dass sie kocht.", "Mit Salz, Pfeffer und Muskat abschmecken und mit Frühlingszwiebelringen bestreuen."], "nutrition": {"kcal": 1963, "protein": 53, "carbs": 152, "fat": 119, "weight": 2650}},
+            {"title": "Griechischer Salat", "mainCategory": "kochen", "subcategory": "Snack & Salat", "time": 20, "servings": 4, "image": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Greek_Salad_Choriatiki.jpg", "imageCredit": {"text": "zone41 (Flickr), CC BY 2.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Greek_Salad_Choriatiki.jpg"}, "ingredients": ["4 Tomaten", "1 Salatgurke", "1 grüne Paprika", "1 rote Zwiebel", "1 Romanasalatherz", "200 g Feta", "100 g schwarze Oliven", "5 EL Olivenöl", "2 EL Rotweinessig", "1 TL getrockneter Oregano", "Salz und Pfeffer"], "instructions": ["Das Gemüse waschen. Tomaten achteln, Gurke in dicke Halbmonde und Paprika in Streifen schneiden. Den Romanasalat grob zerzupfen.", "Die Zwiebel schälen und in feine Ringe schneiden.", "Essig mit Salz und Pfeffer verrühren und das Olivenöl unterschlagen.", "Gemüse und Oliven in einer Schüssel mit dem Dressing mischen.", "Den Feta in großen Stücken obenauf legen und mit Oregano bestreuen. Dazu passt frisches Brot."], "nutrition": {"kcal": 1435, "protein": 44, "carbs": 34, "fat": 122, "weight": 1610}},
+            {"title": "Pfannkuchen mit Zimt und Zucker", "mainCategory": "kochen", "subcategory": "Schnell & Einfach", "time": 30, "servings": 4, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Eierkuchen_mit_Zucker.jpg/960px-Eierkuchen_mit_Zucker.jpg", "imageCredit": {"text": "Jan Homann, gemeinfrei, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Eierkuchen_mit_Zucker.jpg"}, "ingredients": ["250 g Weizenmehl Type 405", "500 ml Milch", "3 Eier", "1 EL Zucker", "1 Prise Salz", "40 g Butter zum Ausbacken", "3 EL Zucker zum Bestreuen", "1 TL Zimt"], "instructions": ["Mehl mit der Hälfte der Milch glatt rühren. Restliche Milch, Eier, Zucker und Salz unterrühren und den Teig 10 Minuten ruhen lassen.", "Etwas Butter in einer beschichteten Pfanne bei mittlerer Hitze zerlassen.", "Eine kleine Kelle Teig hineingeben und durch Schwenken dünn verteilen. Backen, bis die Oberseite nicht mehr flüssig ist.", "Wenden und noch etwa 1 Minute goldgelb backen. So weitermachen, bis der Teig aufgebraucht ist.", "Zucker und Zimt mischen, über die Pfannkuchen streuen und heiß servieren."], "nutrition": {"kcal": 1965, "protein": 65, "carbs": 266, "fat": 71, "weight": 930}},
+            {"title": "Marmorkuchen", "mainCategory": "backen", "subcategory": "Kuchen", "time": 85, "servings": 16, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Marmorkuchen.jpg/960px-Marmorkuchen.jpg", "imageCredit": {"text": "Thomas und Maximilian Högner, gemeinfrei, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Marmorkuchen.jpg"}, "ingredients": ["250 g weiche Butter", "220 g Zucker", "1 Päckchen Vanillezucker", "1 Prise Salz", "4 Eier", "400 g Weizenmehl Type 405", "1 Päckchen Backpulver", "150 ml Milch", "30 g Backkakao", "2 EL Milch für den dunklen Teig", "1 EL Puderzucker", "Fett und Mehl für die Form"], "instructions": ["Den Backofen auf 175 °C Ober- und Unterhitze vorheizen. Eine Gugelhupfform gründlich fetten und mit Mehl ausstäuben.", "Butter, Zucker, Vanillezucker und Salz etwa 5 Minuten hell und schaumig schlagen. Die Eier einzeln unterrühren.", "Mehl und Backpulver mischen und abwechselnd mit der Milch kurz unterrühren.", "Zwei Drittel des Teigs in die Form füllen. Den Rest mit Kakao und der übrigen Milch verrühren und daraufgeben.", "Mit einer Gabel spiralförmig durch beide Teige ziehen, damit das Marmormuster entsteht.", "Auf der unteren Schiene 55 bis 60 Minuten backen. Klebt an einem Holzstäbchen kein Teig mehr, ist der Kuchen fertig.", "10 Minuten in der Form abkühlen lassen, stürzen und ausgekühlt mit Puderzucker bestäuben."], "nutrition": {"kcal": 4714, "protein": 83, "carbs": 541, "fat": 246, "weight": 1200}},
+            {"title": "Gestürzter Apfelkuchen", "mainCategory": "backen", "subcategory": "Kuchen", "time": 80, "servings": 12, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Apple_juicy_cake_%282%29.jpg/960px-Apple_juicy_cake_%282%29.jpg", "imageCredit": {"text": "Roozitaa, CC BY-SA 4.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Apple_juicy_cake_(2).jpg"}, "ingredients": ["5 säuerliche Äpfel", "80 g Butter für den Karamell", "100 g brauner Zucker", "150 g weiche Butter", "130 g Zucker", "1 Prise Salz", "3 Eier", "250 g Weizenmehl Type 405", "2 TL Backpulver", "80 ml Milch"], "instructions": ["Den Backofen auf 180 °C Ober- und Unterhitze vorheizen. Eine feste Backform (etwa 20 × 30 cm, keine Springform) mit Backpapier auslegen.", "Die Butter für den Karamell mit dem braunen Zucker schmelzen, bis beides verbunden ist, und in der Form verteilen. Vorsicht, die Masse ist sehr heiß.", "Äpfel schälen, entkernen, in Spalten schneiden und dicht an dicht in die Form legen.", "Weiche Butter, Zucker und Salz schaumig schlagen und die Eier einzeln unterrühren. Mehl und Backpulver mischen und mit der Milch kurz unterrühren.", "Den Teig auf den Äpfeln verstreichen und 40 bis 45 Minuten backen, bis an einem Holzstäbchen kein Teig mehr klebt.", "10 Minuten abkühlen lassen, dann auf eine Platte stürzen und das Backpapier vorsichtig abziehen."], "nutrition": {"kcal": 4175, "protein": 53, "carbs": 503, "fat": 214, "weight": 1500}},
+            {"title": "Kaiserbrötchen", "mainCategory": "backen", "subcategory": "Brot & Brötchen", "time": 135, "servings": 10, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Kaisersemmel_2931.JPG/960px-Kaisersemmel_2931.JPG", "imageCredit": {"text": "Karl Gruber, CC BY-SA 4.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Kaisersemmel_2931.JPG"}, "ingredients": ["500 g Weizenmehl Type 550", "300 ml lauwarmes Wasser", "20 g frische Hefe", "1 TL Zucker", "10 g Salz", "20 g weiche Butter"], "instructions": ["Hefe und Zucker im lauwarmen Wasser auflösen. Mehl, Salz und Butter zugeben und alles 10 Minuten zu einem glatten Teig kneten.", "Den Teig zugedeckt an einem warmen Ort etwa 60 Minuten gehen lassen, bis er sich verdoppelt hat.", "In gleich große Stücke teilen, rund formen und 10 Minuten entspannen lassen.", "Jede Kugel flach drücken und den Rand reihum in fünf Falten zur Mitte schlagen. Mit den Falten nach unten auf ein bemehltes Tuch legen und 30 Minuten gehen lassen.", "Den Backofen auf 230 °C Ober- und Unterhitze vorheizen und eine ofenfeste Schale mit Wasser auf den Boden stellen.", "Die Brötchen mit den Falten nach oben auf ein Blech mit Backpapier setzen, mit Wasser besprühen und 15 bis 18 Minuten goldbraun backen."], "nutrition": {"kcal": 1913, "protein": 55, "carbs": 367, "fat": 22, "weight": 740}},
+            {"title": "Rote Grütze mit Vanillesoße", "mainCategory": "backen", "subcategory": "Dessert & Süßes", "time": 150, "servings": 6, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG/960px-Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG", "imageCredit": {"text": "Olaf Simons, CC BY-SA 3.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG"}, "ingredients": ["750 g gemischte Beeren (frisch oder tiefgekühlt)", "300 ml Kirschsaft", "80 g Zucker", "1 Päckchen Vanillezucker", "40 g Speisestärke", "300 ml Vanillesoße"], "instructions": ["Die Speisestärke mit etwas Kirschsaft glatt rühren.", "Restlichen Saft mit Zucker und Vanillezucker aufkochen. Die Beeren zugeben und mindestens 2 Minuten sprudelnd kochen lassen.", "Die angerührte Stärke einrühren und unter Rühren 1 Minute kochen, bis die Grütze bindet.", "In eine Schüssel füllen, abkühlen lassen und mindestens 2 Stunden kalt stellen.", "Mit der Vanillesoße servieren."], "nutrition": {"kcal": 1294, "protein": 19, "carbs": 259, "fat": 14, "weight": 1430}}
+        ].map((r, i) => ({ id: `beispiel-${i + 1}`, ...r, isFavorite: false, nutrition: { ...r.nutrition, key: ingredientsKey(r) } }));
+
+        const missingSamples = () => SAMPLES.filter(s => !recipes.some(r => r.id === s.id));
+
+        // Entfernt werden nur unveränderte Beispiele. Was jemand bearbeitet oder als Favorit markiert hat, bleibt.
+        function unchangedSamples() {
+            const fields = ['title', 'mainCategory', 'subcategory', 'time', 'servings', 'image', 'ingredients', 'instructions'];
+            return recipes.filter(r => {
+                const sample = SAMPLES.find(s => s.id === r.id);
+                return sample && !r.isFavorite && fields.every(f => JSON.stringify(r[f]) === JSON.stringify(sample[f]));
+            });
+        }
+
+        const samplesLabel = n => n === 1 ? '1 Beispielrezept' : `${n} Beispielrezepte`;
+
+        function renderSamples() {
+            const none = !recipes.length;
+            document.getElementById('empty-title').textContent = none ? 'Noch keine Rezepte' : 'Keine Rezepte gefunden';
+            document.getElementById('empty-text').textContent = none ? 'Lege dein erstes Rezept an oder starte mit zehn Klassikern.' : 'Passe deine Filter an oder füge ein neues Rezept hinzu!';
+            document.getElementById('empty-samples').classList.toggle('hidden', !none);
+            document.getElementById('empty-samples').classList.toggle('block', none);
+            const missing = missingSamples().length, unchanged = unchangedSamples().length;
+            document.getElementById('samples-text').textContent = missing ? 'Zehn Klassiker mit Foto und Nährwerten, vom Chili bis zum Marmorkuchen. Du kannst sie danach frei bearbeiten.' : 'Alle zehn Beispielrezepte sind in deiner Sammlung.';
+            const add = document.getElementById('samples-add'), remove = document.getElementById('samples-remove');
+            add.textContent = `${samplesLabel(missing)} hinzufügen`;
+            add.classList.toggle('hidden', !missing);
+            remove.textContent = `${samplesLabel(unchanged)} entfernen`;
+            remove.classList.toggle('hidden', !unchanged);
+        }
+
+        function addSamples() {
+            if (!canEditRecipes()) return;
+            const missing = missingSamples();
+            const now = Date.now();
+            missing.forEach((r, i) => window.cloud.saveRecipe({ ...r, createdAt: now - i }));
+            closeAccount();
+            document.getElementById('search-input').value = '';
+            setMainCategory('all');
+            switchView('recipes');
+            showToast(`${samplesLabel(missing.length)} hinzugefügt 🎉`);
+        }
+
+        function removeSamples() {
+            if (!canEditRecipes()) return;
+            const list = unchangedSamples();
+            if (!list.length || !confirm(`${samplesLabel(list.length)} entfernen? Deine eigenen, bearbeiteten und als Favorit markierten Rezepte bleiben.`)) return;
+            list.forEach(r => window.cloud.deleteRecipe(r.id));
+            closeAccount();
+            switchView('recipes');
+            showToast(`${samplesLabel(list.length)} entfernt`);
+        }
+
         // ---------- Nährwerte ----------
         let nutritionMode = 'portion';
         try { if (localStorage.getItem('gourmetchef_naehrwerte') === '100g') nutritionMode = '100g'; } catch (e) { /* Standard */ }
@@ -1580,7 +1655,7 @@ Regeln:
             // Sicherheitsprüfung schon beim Ansehen erledigen, dann startet die Berechnung sofort
             if (!n && !running && navigator.onLine) prepareAi().catch(() => {});
             document.getElementById('nutrition-note').textContent = message || (n
-                ? `Schätzung der KI aus den Zutaten${nutritionMode === 'portion' ? `, eine Portion wiegt etwa ${n.portionWeight} g` : ', bezogen auf das fertige Gericht'}. Nicht für medizinische Zwecke.`
+                ? `${SAMPLES.some(x => x.id === recipe.id && x.nutrition.key === recipe.nutrition.key) ? 'Geschätzt aus üblichen Durchschnittswerten der Zutaten' : 'Schätzung der KI aus den Zutaten'}${nutritionMode === 'portion' ? `, eine Portion wiegt etwa ${n.portionWeight} g` : ', bezogen auf das fertige Gericht'}. Nicht für medizinische Zwecke.`
                 : '');
         }
 
