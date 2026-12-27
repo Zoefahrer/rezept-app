@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" class="h-full bg-[#F8F9FA]">
+<html lang="de" class="h-full bg-bgLight">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,16 +10,48 @@
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
     <link rel="stylesheet" href="app.css">
+    <script>
+        // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
+        const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
+        const currentDesign = () => { try { return ['hell', 'dunkel'].find(d => d === localStorage.getItem(DESIGN)) || 'auto'; } catch (e) { return 'auto'; } };
+        function applyDesign() {
+            const design = currentDesign(), dark = design === 'dunkel' || (design === 'auto' && darkDevice.matches);
+            document.documentElement.classList.toggle('dark', dark);
+            document.querySelector('meta[name="theme-color"]').content = dark ? '#1E212C' : '#ffffff';
+            document.querySelectorAll('[data-design]').forEach(b => {
+                const on = b.dataset.design === design;
+                b.setAttribute('aria-pressed', on);
+                b.classList.toggle('bg-white', on);
+                b.classList.toggle('shadow-sm', on);
+                b.classList.toggle('text-slateMuted', !on);
+            });
+            const quick = document.getElementById('design-quick');
+            if (quick) { quick.setAttribute('aria-label', dark ? 'Auf hell umschalten' : 'Auf dunkel umschalten'); quick.firstElementChild.className = `fa-solid ${dark ? 'fa-sun' : 'fa-moon'}`; }
+        }
+        function setDesign(design) {
+            try { if (design === 'auto') localStorage.removeItem(DESIGN); else localStorage.setItem(DESIGN, design); } catch (e) { /* gilt dann nur bis zum Neuladen */ }
+            applyDesign();
+        }
+        applyDesign();
+        darkDevice.addEventListener('change', applyDesign);
+        window.addEventListener('storage', applyDesign);
+        document.addEventListener('DOMContentLoaded', applyDesign);
+    </script>
     <style>
+        /* Farben: hell und dunkel, die Klassen in app.css greifen darauf zu */
+        :root { color-scheme: light; --card: 255 255 255; --page: 248 249 250; --g50: 249 250 251; --g100: 243 244 246; --g200: 229 231 235; --g300: 209 213 219; --strong: 45 49 66; --strong2: 30 41 59; --scrim: 45 49 66; --ink: 45 49 66; --muted: 108 114 127; --t400: 156 163 175; --t500: 107 114 128; --b100: 243 244 246; --b200: 229 231 235; --b300: 209 213 219; --orange50: 255 247 237; --orange100: 255 237 213; --amber50: 255 251 235; --amber100: 254 243 199; --emerald50: 236 253 245; --rose50: 255 241 242; --tcook: 224 90 71; --tamber7: 180 83 9; --tamber8: 146 64 14; --temerald7: 4 120 87; --temerald6: 5 150 105; --trose5: 244 63 94; --trose6: 225 29 72; --trose7: 190 18 60; --tsky7: 3 105 161; --tsky6: 2 132 199; --torange7: 194 65 12; --borange1: 255 237 213; --borange2: 254 215 170; --bamber2: 253 230 138; --bemerald2: 167 243 208; --brose2: 254 205 211; --so1: 255 237 213; --so3: 253 186 116; --sa1: 254 243 199; --sa3: 252 211 77; --ss1: 224 242 254; --ss3: 125 211 252; }
+        html.dark { color-scheme: dark; --card: 30 33 44; --page: 18 20 28; --g50: 39 43 56; --g100: 47 51 66; --g200: 62 67 84; --g300: 80 86 104; --strong: 74 81 106; --strong2: 90 98 126; --scrim: 0 0 0; --ink: 236 238 243; --muted: 172 178 192; --t400: 146 153 168; --t500: 172 178 192; --b100: 48 52 67; --b200: 66 71 89; --b300: 88 94 113; --orange50: 56 40 36; --orange100: 76 52 43; --amber50: 54 46 28; --amber100: 74 61 34; --emerald50: 23 50 43; --rose50: 62 33 41; --tcook: 255 140 122; --tamber7: 251 191 36; --tamber8: 252 211 77; --temerald7: 110 231 183; --temerald6: 52 211 153; --trose5: 251 113 133; --trose6: 251 125 143; --trose7: 253 164 175; --tsky7: 125 211 252; --tsky6: 125 211 252; --torange7: 253 186 116; --borange1: 92 62 50; --borange2: 112 74 58; --bamber2: 116 92 40; --bemerald2: 32 92 75; --brose2: 126 54 69; --so1: 94 54 40; --so3: 140 74 44; --sa1: 88 66 28; --sa3: 136 100 34; --ss1: 26 62 84; --ss3: 36 96 130; }
+        @media print { html.dark { color-scheme: light; --card: 255 255 255; --page: 248 249 250; --g50: 249 250 251; --g100: 243 244 246; --g200: 229 231 235; --g300: 209 213 219; --strong: 45 49 66; --strong2: 30 41 59; --scrim: 45 49 66; --ink: 45 49 66; --muted: 108 114 127; --t400: 156 163 175; --t500: 107 114 128; --b100: 243 244 246; --b200: 229 231 235; --b300: 209 213 219; --orange50: 255 247 237; --orange100: 255 237 213; --amber50: 255 251 235; --amber100: 254 243 199; --emerald50: 236 253 245; --rose50: 255 241 242; --tcook: 224 90 71; --tamber7: 180 83 9; --tamber8: 146 64 14; --temerald7: 4 120 87; --temerald6: 5 150 105; --trose5: 244 63 94; --trose6: 225 29 72; --trose7: 190 18 60; --tsky7: 3 105 161; --tsky6: 2 132 199; --torange7: 194 65 12; --borange1: 255 237 213; --borange2: 254 215 170; --bamber2: 253 230 138; --bemerald2: 167 243 208; --brose2: 254 205 211; --so1: 255 237 213; --so3: 253 186 116; --sa1: 254 243 199; --sa3: 252 211 77; --ss1: 224 242 254; --ss3: 125 211 252; } }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            color: #2D3142;
-            background-color: #F8F9FA;
+            color: rgb(var(--ink));
+            background-color: rgb(var(--page));
             -webkit-tap-highlight-color: transparent;
         }
         .grecaptcha-badge { visibility: hidden; } /* Hinweis steht stattdessen im KI-Feld */
         /* dvh = wirklich sichtbare Höhe, ohne die Leisten des Handy-Browsers */
         .fit-screen { max-height: 90vh; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+        #diet-hint.hidden + * { margin-top: 0 !important; } /* sonst bleibt oben eine Lücke */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -71,7 +103,7 @@
         }
     </style>
 </head>
-<body class="h-full flex flex-col antialiased text-[#2D3142] selection:bg-orange-100 selection:text-cooking">
+<body class="h-full flex flex-col antialiased text-slateDark selection:bg-orange-100 selection:text-cooking">
 
     <div id="app" class="flex-shrink-0 min-h-screen flex flex-col pb-24 md:pb-8">
 
@@ -114,6 +146,7 @@
                             <i class="fa-solid fa-plus text-amber-400"></i>
                             <span aria-hidden="true" class="sm:hidden">Neu</span><span class="sr-only sm:not-sr-only">Neues Rezept</span>
                         </button>
+                        <button type="button" id="design-quick" onclick="setDesign(document.documentElement.classList.contains('dark') ? 'hell' : 'dunkel')" class="hidden sm:block w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-slateDark"><i class="fa-solid fa-moon"></i></button>
                         <button type="button" aria-label="Konto und Familie" onclick="openAccount()" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-slateDark"><i class="fa-solid fa-user"></i></button>
                     </div>
                 </div>
@@ -398,7 +431,7 @@
     </div>
 
     <!-- MODAL: ADD / EDIT RECIPE -->
-    <div id="recipe-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div id="recipe-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl max-w-2xl w-full fit-screen flex flex-col shadow-elevated border border-gray-100 overflow-hidden my-auto">
             
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
@@ -417,7 +450,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 29</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 30</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -571,7 +604,7 @@
     </div>
 
     <!-- REZEPTE TAUSCHEN -->
-    <div id="swap-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="swap-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-lg">Rezepte tauschen</h3>
@@ -612,7 +645,7 @@
     </div>
 
     <!-- KOCHBUCH: AUSWAHL -->
-    <div id="book-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="book-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full fit-screen flex flex-col shadow-elevated overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h3 class="font-extrabold text-lg text-slateDark"><i class="fa-solid fa-book mr-2 text-cooking"></i>Kochbuch erstellen</h3>
@@ -713,7 +746,7 @@
     </div>
 
     <!-- VORRAT: PRODUKT BEARBEITEN -->
-    <div id="larder-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="larder-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <form onsubmit="saveLarderItem(event)" class="bg-white rounded-3xl max-w-md w-full shadow-elevated p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-lg">Produkt bearbeiten</h3>
@@ -730,7 +763,7 @@
     </div>
 
     <!-- EINKAUF PLANEN -->
-    <div id="plan-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="plan-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
             <div class="flex items-start justify-between gap-3 p-6 pb-3">
                 <h3 id="plan-title" class="font-extrabold text-lg break-words min-w-0"></h3>
@@ -745,7 +778,7 @@
     </div>
 
     <!-- ERNÄHRUNG EINORDNEN -->
-    <div id="diet-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="diet-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
             <div class="flex items-center justify-between p-6 pb-3">
                 <h3 class="font-extrabold text-lg">Rezepte einordnen</h3>
@@ -760,7 +793,7 @@
     </div>
 
     <!-- ERST PROBIEREN ODER DIREKT ZUORDNEN -->
-    <div id="trial-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="trial-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div role="dialog" aria-labelledby="trial-question" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-3">
             <h3 id="trial-question" class="font-extrabold text-lg break-words"></h3>
             <button type="button" onclick="answerTrial(true)" class="w-full p-4 rounded-2xl bg-amber-500 text-white text-left"><span class="block text-base font-extrabold">Erst probieren</span><span class="block text-xs font-semibold">Kommt in den Ordner „Zum Probieren“. Danach behältst du es oder wirfst es raus.</span></button>
@@ -770,7 +803,7 @@
     </div>
 
     <!-- KASSENBON -->
-    <div id="receipt-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="receipt-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
             <div class="flex items-center justify-between p-6 pb-3">
                 <h3 id="receipt-title" class="font-extrabold text-lg">Kassenbon einlesen</h3>
@@ -807,7 +840,7 @@
     </div>
 
     <!-- LIMIT ERREICHT -->
-    <div id="limit-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="limit-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div role="dialog" aria-labelledby="limit-title" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
             <h3 id="limit-title" class="font-extrabold text-lg"></h3>
             <p id="limit-text" class="text-sm"></p>
@@ -820,7 +853,7 @@
     </div>
 
     <!-- BACKUP EINSPIELEN -->
-    <div id="backup-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="backup-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div role="dialog" aria-labelledby="backup-title" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
             <h3 id="backup-title" class="font-extrabold text-lg">Backup einspielen</h3>
             <p id="backup-summary" class="text-sm font-semibold"></p>
@@ -834,7 +867,7 @@
     </div>
 
     <!-- KONTO LÖSCHEN -->
-    <div id="delete-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="delete-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <form onsubmit="event.preventDefault(); cloud.deleteAccount()" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
             <h3 class="font-extrabold text-lg">Konto endgültig löschen?</h3>
             <div class="text-sm space-y-2">
@@ -851,7 +884,7 @@
     </div>
 
     <!-- KONTO UND FAMILIE -->
-    <div id="account-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div id="account-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-lg">Konto und Familie</h3>
@@ -860,6 +893,10 @@
             <div>
                 <p class="text-xs font-semibold text-slateMuted">Angemeldet als</p>
                 <p id="account-user" class="font-bold break-words"></p>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-sm">Bildschirm</h4>
+                <div role="group" aria-label="Hell oder dunkel" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-gray-100"><button type="button" data-design="hell" onclick="setDesign('hell')" class="px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap"><i class="fa-solid fa-sun mr-1"></i>Hell</button><button type="button" data-design="dunkel" onclick="setDesign('dunkel')" class="px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap"><i class="fa-solid fa-moon mr-1"></i>Dunkel</button><button type="button" data-design="auto" onclick="setDesign('auto')" class="px-2 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap"><i class="fa-solid fa-mobile-screen mr-1"></i>Wie Gerät</button></div>
             </div>
             <div class="space-y-2">
                 <h4 class="font-extrabold text-sm">Dein Tarif</h4>
@@ -4590,7 +4627,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         // langsamer Browser kann das blockieren, deshalb nie endlos warten: Der Rest wird später gelöscht.
         async function clearDevice(everything = false) {
             // Beim Abmelden bleiben Rezepte der ganz alten Version liegen, sie könnten noch nicht übernommen sein
-            const keep = everything ? [] : [OLD_DONE, 'gourmetchef_recipes', 'gourmetchef_shopping'];
+            const keep = everything ? [DESIGN] : [DESIGN, OLD_DONE, 'gourmetchef_recipes', 'gourmetchef_shopping'];
             try { Object.keys(localStorage).filter(k => k.startsWith('gourmetchef_') && !keep.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { console.error('Aufräumen:', e); }
             const limited = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
             try {
