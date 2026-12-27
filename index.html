@@ -233,6 +233,7 @@
                 </div>
 
                 <div class="bg-white rounded-3xl p-6 shadow-soft border border-gray-100">
+                    <div id="plan-list" class="hidden mb-4 pb-1 border-b border-gray-100"></div>
                     <button type="button" id="shopping-to-larder" onclick="moveCheckedToLarder()" class="hidden mb-4 w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"></button>
                     <div id="shopping-list-container" class="space-y-3"></div>
                     <div id="empty-shopping" class="hidden text-center py-12 px-4">
@@ -375,7 +376,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 21</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 22</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -628,7 +629,10 @@
                         </div>
                         <div>
                             <label for="auth-password" class="block text-xs font-bold mb-1">Passwort</label>
-                            <input type="password" id="auth-password" required autocomplete="current-password" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                            <div class="relative">
+                                <input type="password" id="auth-password" required autocomplete="current-password" class="w-full pl-4 pr-14 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                                <button type="button" id="auth-show" onclick="showPassword(this.getAttribute('aria-pressed') !== 'true')" aria-pressed="false" aria-label="Passwort anzeigen" class="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 text-slateMuted"><i class="fa-solid fa-eye"></i></button>
+                            </div>
                         </div>
                         <button type="submit" id="auth-submit" class="w-full py-3 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md disabled:opacity-60">Anmelden</button>
                     </form>
@@ -665,17 +669,32 @@
         </form>
     </div>
 
+    <!-- EINKAUF PLANEN -->
+    <div id="plan-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
+            <div class="flex items-start justify-between gap-3 p-6 pb-3">
+                <h3 id="plan-title" class="font-extrabold text-lg break-words min-w-0"></h3>
+                <button type="button" aria-label="Schließen" onclick="closePlan()" class="w-8 h-8 flex-shrink-0 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            <div class="px-6 pb-4 overflow-y-auto space-y-4">
+                <div><h4 class="font-extrabold text-sm">Aus der Vorratskammer nehmen?</h4><div id="plan-found" class="divide-y divide-gray-100"></div></div>
+                <div id="plan-buy-box"><h4 class="font-extrabold text-sm">Nicht im Vorrat, einkaufen</h4><div id="plan-buy"></div></div>
+            </div>
+            <div class="p-4 border-t border-gray-100"><button type="button" id="plan-accept" onclick="acceptPlan()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold"></button></div>
+        </div>
+    </div>
+
     <!-- KASSENBON -->
     <div id="receipt-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
             <div class="flex items-center justify-between p-6 pb-3">
-                <h3 class="font-extrabold text-lg">Kassenbon einlesen</h3>
+                <h3 id="receipt-title" class="font-extrabold text-lg">Kassenbon einlesen</h3>
                 <button type="button" aria-label="Schließen" onclick="closeReceipt()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
             </div>
             <div class="px-6 pb-4 overflow-y-auto space-y-3">
                 <p id="receipt-hint" class="text-xs font-semibold text-slateMuted">Bon glatt hinlegen, die Schrift soll das Bild füllen. Lange Bons in mehreren Teilen von oben nach unten.</p>
                 <div id="receipt-photos" class="hidden flex gap-2 overflow-x-auto"></div>
-                <div class="flex gap-2">
+                <div id="receipt-source" class="flex gap-2">
                     <button type="button" id="receipt-camera-button" onclick="document.getElementById('receipt-camera').click()" class="flex-1 px-3 py-3 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60"><i class="fa-solid fa-camera mr-1.5"></i><span id="receipt-camera-label">Foto aufnehmen</span></button>
                     <button type="button" id="receipt-file-button" onclick="document.getElementById('receipt-file').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold disabled:opacity-60"><i class="fa-solid fa-image mr-1.5"></i>Bild auswählen</button>
                 </div>
@@ -683,8 +702,15 @@
                 <input type="file" id="receipt-file" accept="image/*" multiple class="hidden" aria-label="Bilder vom Kassenbon auswählen" onchange="addReceiptPhotos(this)">
                 <p id="receipt-status" role="status" class="hidden text-sm font-semibold whitespace-pre-line"></p>
                 <button type="button" id="receipt-retry" onclick="readReceipt()" class="hidden w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">Noch einmal versuchen</button>
+                <div id="receipt-question" class="hidden pt-1">
+                    <h4 class="font-extrabold text-base">Was soll in die Vorratskammer?</h4>
+                    <div class="flex gap-2 mt-2">
+                        <button type="button" onclick="chooseAllReceipt(true)" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">Alle auswählen</button>
+                        <button type="button" onclick="chooseAllReceipt(false)" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">Keine</button>
+                    </div>
+                </div>
                 <div id="receipt-items" class="divide-y divide-gray-100"></div>
-                <p class="text-[11px] text-slateMuted">Das Foto geht zum Auslesen an die KI von Google. Gespeichert werden nur die Produkte. Kartendaten auf dem Bon kannst du vorher umknicken.</p>
+                <p id="receipt-privacy" class="text-[11px] text-slateMuted">Das Foto geht zum Auslesen an die KI von Google. Gespeichert werden nur die Produkte. Kartendaten auf dem Bon kannst du vorher umknicken.</p>
             </div>
             <div id="receipt-footer" class="hidden p-4 border-t border-gray-100"><button type="button" id="receipt-accept" onclick="acceptReceipt()" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-60"></button></div>
         </div>
@@ -1005,15 +1031,7 @@
         function addRecipeToShoppingList() {
             if (!currentRecipeDetail) return;
             const ratio = currentServingsScale / (currentRecipeDetail.servings || 4);
-            (currentRecipeDetail.ingredients || []).forEach(ing => {
-                shoppingList.push({
-                    id: 'shop-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
-                    text: scaleIngredientText(ing, ratio),
-                    checked: false
-                });
-            });
-            saveShoppingToStorage();
-            showToast('Zutaten auf Einkaufsliste gesetzt! 🛒');
+            planShopping(currentRecipeDetail, ratio);
         }
 
         function addCustomShoppingItem() {
@@ -1029,13 +1047,13 @@
             const container = document.getElementById('shopping-list-container');
             document.getElementById('empty-shopping').classList.toggle('hidden', shoppingList.length > 0);
             const bought = shoppingList.filter(i => i.checked).length;
-            document.getElementById('shopping-to-larder').textContent = bought === 1 ? '1 gekauftes Produkt in die Vorratskammer' : `${bought} gekaufte Produkte in die Vorratskammer`;
+            document.getElementById('shopping-to-larder').textContent = bought === 1 ? '1 gekauftes Produkt einräumen' : `${bought} gekaufte Produkte einräumen`;
             document.getElementById('shopping-to-larder').classList.toggle('hidden', !bought);
             container.innerHTML = shoppingList.map(item => `
                 <div class="flex items-center justify-between p-3 rounded-2xl bg-gray-50 border border-gray-100">
                     <label class="flex items-center gap-3 cursor-pointer">
                         <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingItem('${safeId(item.id)}')" class="h-5 w-5 text-amber-500 rounded">
-                        <span class="text-sm font-semibold ${item.checked ? 'line-through text-gray-400' : 'text-slateDark'}">${esc(item.text)}</span>
+                        <span class="text-sm font-semibold ${item.checked ? 'line-through text-gray-400' : 'text-slateDark'}">${esc(item.text)}${item.from ? `<span class="block text-[11px] font-medium text-slateMuted">für ${esc(item.from)}</span>` : ''}</span>
                     </label>
                     <button onclick="deleteShoppingItem('${safeId(item.id)}')" class="text-gray-400 hover:text-rose-500 p-1"><i class="fa-solid fa-xmark"></i></button>
                 </div>
@@ -1175,6 +1193,14 @@
             document.getElementById('toast-message').textContent = msg;
             toast.classList.remove('translate-y-20', 'opacity-0');
             setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        function showPassword(show) {
+            const button = document.getElementById('auth-show');
+            document.getElementById('auth-password').type = show ? 'text' : 'password';
+            button.setAttribute('aria-pressed', show);
+            button.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+            button.firstElementChild.className = `fa-solid ${show ? 'fa-eye-slash' : 'fa-eye'}`;
         }
 
         function openAccount() {
@@ -2252,14 +2278,12 @@ Regeln:
 
         // changes: { id: Produkt oder null zum Entfernen }
         function changeLarder(changes) {
-            const items = Object.fromEntries(larder.map(({ id, ...x }) => [id, x]));
-            Object.entries(changes).forEach(([id, x]) => { if (x) items[id] = x; else delete items[id]; });
-            setLarder(items);
-            window.cloud.saveLarder(changes);
+            saveStock({ pantry: changes });
         }
 
         // Gleiche Produkte mit gleicher Einheit werden zusammengezählt
-        function addToLarder(products) {
+        function addToLarder(products) { changeLarder(larderAdditions(products)); }
+        function larderAdditions(products) {
             const now = Date.now(), changes = {}, items = larder.map(x => ({ ...x }));
             products.forEach((p, i) => {
                 const same = x => x.name.toLowerCase() === p.name.toLowerCase();
@@ -2274,7 +2298,7 @@ Regeln:
                 const { id, ...data } = { ...target, at: now };
                 changes[id] = data;
             });
-            changeLarder(changes);
+            return changes;
         }
 
         function renderLarder() {
@@ -2362,19 +2386,224 @@ Regeln:
 
         function moveCheckedToLarder() {
             if (!canEditRecipes()) return;
-            const bought = shoppingList.filter(i => i.checked);
-            const products = bought.map(i => parseProduct(i.text)).filter(p => p.name);
-            addToLarder(products);
-            shoppingList = shoppingList.filter(i => !i.checked);
-            saveShoppingToStorage();
-            renderShoppingList();
-            showToast(`${larderCount(products.length)} in die Vorratskammer gelegt`);
+            clearReceipt();
+            showReceiptSource(false);
+            receiptItems = shoppingList.filter(i => i.checked).map(i => {
+                const p = parseProduct(i.text), name = p.name || i.text;
+                return subtractPlanned({ name: name.slice(0, 60), line: '', amount: formatAmount(p), group: guessGroup(name), stockId: null, shopIds: [i.id], checked: true }, [i]);
+            });
+            if (receiptItems.some(x => x.planned)) showStatus('receipt-status', 'Eingeplante Zutaten sind nicht angekreuzt. Hast du mehr gekauft als nötig, kreuze sie an und trage den Rest ein.');
+            renderReceipt();
+            rEl('modal').classList.remove('hidden');
+        }
+
+        // ---------- Vorratskammer und Einkaufsliste zusammen ----------
+        let plans = []; // eingeplante Rezepte: { id, title, at, used: [{ name, n, unit, group }] }
+
+        function setPlans(items) {
+            plans = Object.entries(items || {}).filter(([, p]) => p && p.title).map(([id, p]) => ({
+                id, title: String(p.title), at: Number(p.at) || 0, used: Array.isArray(p.used) ? p.used.filter(u => u && u.name) : []
+            })).sort((a, b) => a.at - b.at);
+            renderPlans();
+        }
+
+        // Alles, was zusammengehört, in einem Schritt speichern. changes: { pantry, plans, items }
+        function saveStock(changes) {
+            const merged = (list, part) => {
+                const all = Object.fromEntries(list.map(({ id, ...x }) => [id, x]));
+                Object.entries(part || {}).forEach(([id, x]) => { if (x) all[id] = x; else delete all[id]; });
+                return all;
+            };
+            if (changes.pantry) setLarder(merged(larder, changes.pantry));
+            if (changes.plans) setPlans(merged(plans, changes.plans));
+            if (changes.items) { shoppingList = changes.items; updateShoppingBadge(); renderShoppingList(); }
+            window.cloud.saveStock(changes);
+        }
+
+        // Zutatenname auf den Kern bringen: "250 g weiche Butter zum Ausbacken" -> "butter"
+        const PLAIN_WORDS = /^(frisch|gross|klein|mittelgross|weich|kalt|warm|lauwarm|fein|grob|reif|bio|festkochend|mehligkochend|vorwiegend|sauerlich|trocken|gut|etwa|ca|etwas|halb|ganz|gemischt|neutral|wurzig|gerieben|geschalt|gewurfelt)(e|er|es|en|em)?$/;
+        const SAME_FOOD = { weizenmehl: 'mehl', karott: 'mohr', mohrrub: 'mohr', knoblauchzeh: 'knoblauch', vollmilch: 'milch', 'h-milch': 'milch', 'h-vollmilch': 'milch', frischmilch: 'milch', hühnerei: 'ei', huhnerei: 'ei', schlagsahn: 'sahn', pasta: 'nudel', rinderhackfleisch: 'rinderhack', hackfleisch: 'hack', haushaltszuck: 'zuck', kristallzuck: 'zuck', tafelsalz: 'salz', speisesalz: 'salz', jodsalz: 'salz', salatgurk: 'gurk', speisezwiebel: 'zwiebel', maisstark: 'speisestark' };
+        function foodKey(name) {
+            const type = (/\b(?:type?|typ)\.? ?(\d{3,4})/i.exec(name) || [])[1] || '';
+            const text = name.replace(/\([^)]*\)/g, ' ').replace(/\b(?:type?|typ)\.? ?\d+/gi, ' ').replace(/,.*$/, '')
+                .replace(/\s(?:oder|für|zum|zur|als|nach)\s.*$/i, ' ').replace(/\d+(?:[.,]\d+)?\s*%?/g, ' ').replace(/\[\?\]/g, ' ');
+            const words = text.split(/\s+/).filter(Boolean).map(w => {
+                const base = w.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z-]/g, '');
+                if (!base || PLAIN_WORDS.test(base)) return '';
+                const stem = base.length > 3 ? base.replace(/(ern|en|er|n|e|s)$/, '') : base;
+                return SAME_FOOD[stem] || stem;
+            }).filter(Boolean);
+            return { key: [...new Set(words)].sort().join(' '), words, type };
+        }
+
+        const OTHER_FOOD = /^(vanill|puder|trauben|erdnuss|mandel|kokos|hafer|soja|reis|butterm|kakao|krauter|knoblauchb|paprikap|backp|puddingp|kartoffelm|puddingm|susskartoff|fruhlingszw)/;
+
+        // 2 = dasselbe Produkt, 1 = könnte passen (nachfragen), 0 = etwas anderes
+        function foodMatch(a, b) {
+            const x = foodKey(a), y = foodKey(b);
+            if (!x.key || !y.key) return 0;
+            if (x.key === y.key) return x.type && y.type && x.type !== y.type ? 1 : 2;
+            const inside = (p, q) => p.words.every(w => q.words.includes(w));
+            if (inside(x, y) || inside(y, x)) return 1;
+            const [p, q] = [x.words[x.words.length - 1], y.words[y.words.length - 1]];
+            // "Rapsöl" ist ein Öl, aber "Erdnussbutter" keine Butter
+            if (x.words.length > 1 || y.words.length > 1 || OTHER_FOOD.test(p) || OTHER_FOOD.test(q)) return 0;
+            return (Math.min(p.length, q.length) >= 4 || p === 'ol' || q === 'ol') && (p.endsWith(q) || q.endsWith(p)) ? 1 : 0;
+        }
+
+        // Übliche Stückgewichte in g, um "5 Äpfel" mit "800 g Äpfel" vergleichen zu können
+        const PIECE = { ei: 55, apfel: 170, zwiebel: 90, mohr: 80, tomat: 110, kartoffel: 100, paprika: 150, zitron: 100, banan: 120, gurk: 400, zucchini: 220 };
+        const SPOON = { EL: 12, TL: 4 };
+
+        // Menge in eine andere Einheit umrechnen, null = nicht möglich. ml und g gelten grob als gleich.
+        function convertAmount(n, from, to, name) {
+            if (n === null || !from || !to) return null;
+            if (from === to) return n;
+            const metric = u => u === 'g' || u === 'ml', piece = PIECE[foodKey(name).key];
+            if (metric(from) && metric(to)) return n;
+            if (SPOON[from] && metric(to)) return n * SPOON[from];
+            if (from === 'Stück' && metric(to) && piece) return n * piece;
+            if (metric(from) && to === 'Stück' && piece) return n / piece;
+            return null;
+        }
+
+        // Wie parseProduct, behält aber Löffelmaße. Sehr kleine Mengen (Prise, Schuss) gelten als "etwas".
+        function parseNeed(text) {
+            const m = /^(?:ca\.? ?)?(\d+(?:[.,]\d+)?|\d+\/\d+) ?(EL|Esslöffel|TL|Teelöffel)\b\.? (.+)$/i.exec(text.trim());
+            if (!m) return parseProduct(text);
+            const [a, b] = m[1].replace(',', '.').split('/');
+            return { n: a / (b || 1), unit: /^e/i.test(m[2]) ? 'EL' : 'TL', name: m[3] };
+        }
+
+        // Vergleicht die Zutaten der Reihe nach mit dem Vorrat. rows[i].use sagt, ob der Vorrat genommen wird.
+        function calculatePlan(rows) {
+            const left = new Map(larder.map(x => [x.id, x.n]));
+            rows.forEach(row => {
+                row.take = 0; row.rest = null; row.covered = false;
+                const item = row.stock;
+                if (!item || !row.use) return;
+                const have = left.get(item.id), { n, unit, name } = row.need;
+                const needed = convertAmount(n, unit, item.unit, name);
+                if (n === null || have === null || needed === null) { row.covered = true; return; } // nicht messbar, der Nutzer sagt: reicht
+                row.take = Math.min(have, needed);
+                left.set(item.id, Math.round((have - row.take) * 100) / 100);
+                row.after = left.get(item.id);
+                if (have >= needed * 0.98) { row.covered = true; return; }
+                const back = convertAmount(needed - row.take, item.unit, unit, name);
+                const rest = back === null ? n : back;
+                row.rest = unit === 'Stück' ? Math.ceil(rest - 0.05) : Math.round(rest);
+                if (!(row.rest > 0)) row.covered = true;
+            });
+            return left;
+        }
+
+        let planRows = [], planTitle = '';
+        const pEl = id => document.getElementById('plan-' + id);
+
+        function planShopping(recipe, ratio) {
+            if (!canEditRecipes()) return;
+            planTitle = recipe.title;
+            planRows = [];
+            (recipe.ingredients || []).forEach(line => {
+                const text = scaleIngredientText(line, ratio);
+                // "Salz, Pfeffer und Muskatnuss" einzeln prüfen
+                const parts = !/\d/.test(text) && /,| und /.test(text) && !/\(/.test(text) ? text.split(/, | und /).map(t => t.trim()).filter(Boolean) : [text];
+                parts.forEach(part => {
+                    const need = parseNeed(part);
+                    const best = larderFood().map(x => ({ x, score: foodMatch(need.name, x.name) })).filter(m => m.score)
+                        .sort((a, b) => b.score - a.score || (b.x.n || 0) - (a.x.n || 0))[0];
+                    const row = { text: part, need, stock: best?.x || null, sure: best?.score === 2, buy: foodKey(need.name).key !== 'wass' }; // Leitungswasser muss niemand kaufen
+                    if (best) {
+                        row.measurable = need.n !== null && best.x.n !== null && convertAmount(need.n, need.unit, best.x.unit, need.name) !== null;
+                        const little = need.n === null || need.unit === 'EL' || need.unit === 'TL';
+                        row.use = row.sure && (row.measurable || little || best.x.n === null);
+                    }
+                    planRows.push(row);
+                });
+            });
+            if (!planRows.some(r => r.stock)) { acceptPlan(); return; } // nichts davon im Vorrat: wie bisher alles auf die Liste
+            pEl('title').textContent = `Einkauf für „${recipe.title}“`;
+            renderPlan();
+            pEl('modal').classList.remove('hidden');
+        }
+        function closePlan() { pEl('modal').classList.add('hidden'); planRows = []; }
+
+        const buyText = row => row.rest ? `${formatNeed(row.rest, row.need.unit)} ${row.need.name}` : row.text;
+        const formatNeed = (n, unit) => SPOON[unit] ? `${String(Math.round(n * 10) / 10).replace('.', ',')} ${unit}` : formatAmount({ n, unit });
+
+        function renderPlan() {
+            calculatePlan(planRows);
+            const found = planRows.filter(r => r.stock), other = planRows.filter(r => !r.stock);
+            const line = r => {
+                const have = formatAmount(r.stock) || 'vorhanden';
+                if (!r.use) return `Im Vorrat: ${r.stock.name}, ${have}. Kommt trotzdem auf die Einkaufsliste.`;
+                if (!r.measurable) return `Im Vorrat: ${r.stock.name}, ${have}. Wird nicht eingekauft, die Menge im Vorrat bleibt stehen.`;
+                const rest = r.after > 0 ? `danach noch ${formatAmount({ n: r.after, unit: r.stock.unit })}` : 'danach aufgebraucht';
+                return `Aus dem Vorrat: ${formatAmount({ n: r.take, unit: r.stock.unit })} ${r.stock.name}, ${rest}.${r.covered ? '' : ` Noch kaufen: ${formatNeed(r.rest, r.need.unit)}.`}`;
+            };
+            pEl('found').innerHTML = found.map(r => { const i = planRows.indexOf(r); return `<label class="flex items-start gap-3 py-2.5 cursor-pointer">
+                <input type="checkbox" ${r.use ? 'checked' : ''} onchange="planRows[${i}].use = this.checked; renderPlan()" class="h-5 w-5 mt-0.5 rounded flex-shrink-0">
+                <span class="min-w-0"><span class="block text-sm font-bold break-words">${esc(r.text)}${r.sure ? '' : ' <span class="text-amber-700">· passt das?</span>'}</span><span class="block text-xs break-words ${r.use ? 'text-emerald-700' : 'text-slateMuted'}">${esc(line(r))}</span></span></label>`; }).join('');
+            pEl('buy').innerHTML = other.map(r => { const i = planRows.indexOf(r); return `<label class="flex items-start gap-3 py-2 cursor-pointer">
+                <input type="checkbox" ${r.buy ? 'checked' : ''} onchange="planRows[${i}].buy = this.checked; renderPlan()" class="h-5 w-5 rounded flex-shrink-0">
+                <span class="min-w-0 text-sm font-semibold break-words">${esc(r.text)}</span></label>`; }).join('');
+            pEl('buy-box').classList.toggle('hidden', !other.length);
+            const buying = planRows.filter(r => r.stock ? !r.covered : r.buy).length;
+            pEl('accept').textContent = buying ? `${buying} auf die Einkaufsliste` : 'Nichts zu kaufen, Vorrat einplanen';
+        }
+
+        function acceptPlan() {
+            if (!canEditRecipes()) return;
+            const left = calculatePlan(planRows);
+            const now = Date.now(), planId = 'p' + now.toString(36), pantry = {}, used = [];
+            planRows.filter(r => r.take > 0).forEach(r => {
+                const { id, ...data } = r.stock, n = left.get(id);
+                pantry[id] = n > 0 ? { ...data, n } : null;
+                used.push({ name: data.name, n: Math.round(r.take * 100) / 100, unit: data.unit, group: data.group });
+            });
+            const fresh = planRows.filter(r => r.stock ? !r.covered : r.buy).map((r, i) => ({
+                id: `shop-${now}-${i}${Math.random().toString(36).slice(2, 5)}`, text: buyText(r), checked: false, from: planTitle, plan: planId
+            }));
+            const changes = { items: [...shoppingList, ...fresh] };
+            if (used.length) { changes.pantry = pantry; changes.plans = { [planId]: { title: planTitle, at: now, used } }; }
+            saveStock(changes);
+            closePlan();
+            showToast(used.length ? `${fresh.length ? larderCount(fresh.length) + ' auf der Einkaufsliste' : 'Alles da'}, Vorrat angepasst` : 'Zutaten auf Einkaufsliste gesetzt! 🛒');
+        }
+
+        function renderPlans() {
+            const box = document.getElementById('plan-list');
+            box.classList.toggle('hidden', !plans.length);
+            box.innerHTML = !plans.length ? '' : `<h2 class="font-extrabold text-sm">Aus dem Vorrat eingeplant</h2>` + plans.map(p => `<div class="py-3 border-b border-gray-100 last:border-0">
+                <p class="text-sm font-bold break-words">${esc(p.title)}</p>
+                <p class="text-xs text-slateMuted break-words">${esc(p.used.map(u => `${formatAmount(u)} ${u.name}`.trim()).join(', '))}</p>
+                <div class="flex gap-2 mt-2">
+                    <button type="button" onclick="finishPlan('${safeId(p.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Gekocht</button>
+                    <button type="button" onclick="cancelPlan('${safeId(p.id)}')" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">Doch nicht, zurück in den Vorrat</button>
+                </div></div>`).join('');
+        }
+
+        function finishPlan(id) {
+            if (!canEditRecipes()) return;
+            saveStock({ plans: { [id]: null } });
+            showToast('Guten Appetit!');
+        }
+
+        function cancelPlan(id) {
+            const plan = plans.find(p => p.id === id);
+            if (!plan || !canEditRecipes()) return;
+            // Noch nicht Gekauftes fliegt von der Liste, schon Gekauftes ist nicht mehr verplant
+            const items = shoppingList.filter(i => i.plan !== id || i.checked).map(i => { if (i.plan !== id) return i; const { from, plan: _, ...rest } = i; return rest; });
+            saveStock({ pantry: larderAdditions(plan.used), plans: { [id]: null }, items });
+            showToast(`${larderCount(plan.used.length)} zurück im Vorrat`);
         }
 
         // ---------- Kassenbon ----------
         const MAX_RECEIPT_PHOTOS = 6;
         let receiptPhotos = [], receiptItems = [], receiptKey = '', receiptRunId = 0;
         const rEl = id => document.getElementById('receipt-' + id);
+
+        let receiptFromList = false; // dasselbe Fenster fragt auch bei Abgehaktem von der Einkaufsliste nach
 
         function openReceipt() {
             if (!canEditRecipes()) return;
@@ -2391,10 +2620,17 @@ Regeln:
             receiptPhotos.forEach(p => URL.revokeObjectURL(p.url));
             receiptPhotos = [];
             receiptItems = [];
+            receiptKey = '';
+            showReceiptSource(true);
             showStatus('receipt-status', '');
             rEl('retry').classList.add('hidden');
             setReceiptBusy(false);
             renderReceipt();
+        }
+        function showReceiptSource(photo) {
+            receiptFromList = !photo;
+            rEl('title').textContent = photo ? 'Kassenbon einlesen' : 'Einkauf einräumen';
+            ['source', 'privacy'].forEach(id => rEl(id).classList.toggle('hidden', !photo));
         }
         function closeReceipt() { clearReceipt(); rEl('modal').classList.add('hidden'); }
 
@@ -2450,9 +2686,9 @@ Regeln:
                 for (const p of receiptPhotos) request.push(await photoToPart(p.file));
                 const bon = await askRecipeAi(request, 'receipt', isCurrent, text => parseReceipt(text, stock, wanted));
                 if (!isCurrent()) return;
-                receiptItems = bon.items;
+                receiptItems = bon.items.map(x => subtractPlanned(x, wanted.filter(w => x.shopIds.includes(w.id))));
                 receiptKey = bon.key;
-                showStatus('receipt-status', [`${larderCount(bon.items.length)} erkannt${bon.store ? ' bei ' + bon.store : ''}. Bitte kurz prüfen.`, ...bon.notes].join('\n'), bon.notes.length > 0);
+                showStatus('receipt-status', [`${larderCount(bon.items.length)} erkannt${bon.store ? ' bei ' + bon.store : ''}.`, ...bon.notes].join('\n'), bon.notes.length > 0);
             } catch (e) {
                 if (!isCurrent()) return;
                 console.error('Kassenbon:', e);
@@ -2498,6 +2734,7 @@ Regeln:
             rEl('photos').innerHTML = receiptPhotos.map((p, i) => `<button type="button" aria-label="Foto ${i + 1} groß ansehen" onclick="showReceiptPhoto(${i})" class="h-20 w-16 flex-shrink-0 rounded-xl overflow-hidden bg-gray-200"><img src="${p.url}" alt="" class="w-full h-full object-cover"></button>`).join('');
             rEl('camera-label').textContent = receiptPhotos.length ? 'Nächster Teil' : 'Foto aufnehmen';
             rEl('hint').classList.toggle('hidden', receiptItems.length > 0);
+            rEl('question').classList.toggle('hidden', !receiptItems.length);
             rEl('items').innerHTML = receiptItems.map((x, i) => {
                 const old = larder.find(y => y.id === x.stockId), wanted = shoppingList.filter(y => x.shopIds.includes(y.id));
                 return `<div class="py-3 flex items-start gap-3">
@@ -2507,8 +2744,9 @@ Regeln:
                             <input type="text" aria-label="Produkt" maxlength="60" value="${esc(x.name)}" oninput="receiptItems[${i}].name = this.value" class="min-w-0 flex-1 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold">
                             <input type="text" aria-label="Menge" maxlength="30" value="${esc(x.amount)}" oninput="receiptItems[${i}].amount = this.value" class="w-28 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
                         </div>
-                        <p class="text-[11px] text-slateMuted break-words">Bon: ${esc(x.line)} · ${esc(x.group)}${old ? ` · schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>
-                        ${wanted.length ? `<p class="text-[11px] font-bold text-emerald-700 break-words"><i class="fa-solid fa-check mr-1"></i>Von der Einkaufsliste: ${esc(wanted.map(y => y.text).join(', '))}</p>` : ''}
+                        <p class="text-[11px] text-slateMuted break-words">${x.line ? `Bon: ${esc(x.line)} · ` : ''}${esc(x.group)}${old ? ` · schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>
+                        ${x.planned ? `<p class="text-[11px] font-bold text-amber-700 break-words">${esc(x.planned)}</p>` : ''}
+                        ${wanted.length && x.line ? `<p class="text-[11px] font-bold text-emerald-700 break-words"><i class="fa-solid fa-check mr-1"></i>Von der Einkaufsliste: ${esc(wanted.map(y => y.text).join(', '))}</p>` : ''}
                     </div>
                 </div>`;
             }).join('');
@@ -2516,10 +2754,29 @@ Regeln:
             updateReceiptButton();
         }
 
+        function chooseAllReceipt(on) { receiptItems.forEach(x => { x.checked = on; }); renderReceipt(); }
+
+        // Was für ein geplantes Rezept gekauft wurde, ist schon vergeben und gehört nicht in den freien Vorrat
+        function subtractPlanned(item, wanted) {
+            const planned = wanted.filter(w => w.from);
+            const { n, unit } = parseAmount(item.amount);
+            if (!planned.length || n === null) return item;
+            const what = planned.map(w => { const need = parseNeed(w.text); return `${formatNeed2(need)}für „${w.from}“`; }).join(' und ');
+            let left = n;
+            for (const w of planned) {
+                const need = parseNeed(w.text), amount = convertAmount(need.n, need.unit, unit, need.name);
+                if (amount === null) return { ...item, planned: `Davon ist etwas eingeplant (${what}). Menge bitte bei Bedarf anpassen.` };
+                left -= amount;
+            }
+            left = Math.round(left * 100) / 100;
+            return left > 0 ? { ...item, amount: formatAmount({ n: left, unit }), planned: `Gekauft: ${item.amount}, davon eingeplant: ${what}. Übrig: ${formatAmount({ n: left, unit })}.` }
+                : { ...item, checked: false, planned: `Komplett eingeplant: ${what}.` };
+        }
+        const formatNeed2 = need => need.n === null ? '' : formatNeed(need.n, need.unit) + ' ';
+
         function updateReceiptButton() {
             const n = receiptItems.filter(x => x.checked).length;
-            rEl('accept').textContent = `${larderCount(n)} in die Vorratskammer`;
-            rEl('accept').disabled = !n;
+            rEl('accept').textContent = n ? `${larderCount(n)} in die Vorratskammer` : 'Nichts übernehmen, Einkauf abschließen';
         }
 
         function acceptReceipt() {
@@ -2527,16 +2784,16 @@ Regeln:
             const chosen = receiptItems.filter(x => x.checked && x.name.trim());
             const wrong = chosen.find(x => x.amount.trim() && parseAmount(x.amount).n === null);
             if (wrong) { showToast(`Menge bei „${wrong.name}“ bitte so eintragen: 500 g, 2 Dosen oder 3`); return; }
-            addToLarder(chosen.map(x => ({ name: x.name.trim(), ...parseAmount(x.amount), group: x.group, stockId: x.stockId })));
-            const done = new Set(chosen.flatMap(x => x.shopIds));
-            const before = shoppingList.length;
-            shoppingList = shoppingList.filter(i => !done.has(i.id));
-            const crossed = before - shoppingList.length;
-            if (crossed) { saveShoppingToStorage(); renderShoppingList(); }
+            const pantry = larderAdditions(chosen.map(x => ({ name: x.name.trim(), ...parseAmount(x.amount), group: x.group, stockId: x.stockId })));
+            // Gekauft ist gekauft: auch nicht Übernommenes ist auf der Einkaufsliste erledigt
+            const done = new Set(receiptItems.flatMap(x => x.shopIds));
+            const items = shoppingList.filter(i => !done.has(i.id)), crossed = shoppingList.length - items.length;
+            saveStock({ pantry, ...(crossed ? { items } : {}) });
             try { if (receiptKey) localStorage.setItem('gourmetchef_bons', JSON.stringify([...new Set([...knownReceipts(), receiptKey])].slice(-30))); } catch (e) { /* nicht schlimm */ }
+            const fromList = receiptFromList;
             closeReceipt();
             switchView('larder');
-            showToast(`${larderCount(chosen.length)} übernommen${crossed ? `, ${crossed} von der Einkaufsliste erledigt` : ''}`);
+            showToast(`${chosen.length ? larderCount(chosen.length) + ' übernommen' : 'Nichts übernommen'}${!fromList && crossed ? `, ${crossed} von der Einkaufsliste erledigt` : ''}`);
         }
 
         // ---------- Vorrat: Gerichte zu vorhandenen Lebensmitteln ----------
@@ -3293,6 +3550,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         cloud.submitEmail = () => authAction(async () => {
             const email = el('auth-email').value.trim();
             const password = el('auth-password').value;
+            showPassword(false);
             if (!registering) return signInWithEmailAndPassword(auth, email, password);
             if (password.length < 8) throw Object.assign(new Error(), { code: 'auth/weak-password' });
             pendingName = el('auth-name').value.trim().slice(0, 40);
@@ -3347,6 +3605,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             user = current;
             if (!user) { showAuthScreen(sharedLink ? 'Jemand schickt dir ein Rezept. Melde dich an, um es zu übernehmen.' : sharedText ? 'Melde dich an, um das Rezept zu übernehmen.' : 'Deine Rezepte, überall dabei.', true); return; }
             el('auth-password').value = '';
+            showPassword(false);
             showStatus('auth-status', '');
             showAuthScreen('Deine Sammlung wird geöffnet …', false);
             try {
@@ -3410,6 +3669,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             recipes = [];
             shoppingList = [];
             setLarder({});
+            setPlans({});
         }
 
         function listen(id) {
@@ -3437,6 +3697,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                     if (currentId !== id) return;
                     shoppingList = snapshot.data()?.items || [];
                     takeLarder(id, snapshot.data(), snapshot.metadata.fromCache);
+                    setPlans(snapshot.data()?.plans);
                     renderShoppingList();
                     updateShoppingBadge();
                 }, failed),
@@ -3479,10 +3740,16 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         cloud.saveShopping = items => {
             if (cloud.ready) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), { items: clean(items) }, { merge: true }).catch(saveFailed);
         };
-        // Jedes Produkt ist ein eigenes Feld, damit sich zwei Familienmitglieder nicht gegenseitig überschreiben
-        cloud.saveLarder = changes => {
-            const pantry = Object.fromEntries(Object.entries(changes).map(([id, item]) => [id, item ? clean(item) : deleteField()]));
-            if (cloud.ready) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), { pantry }, { merge: true }).catch(saveFailed);
+        // Jedes Produkt ist ein eigenes Feld, damit sich zwei Familienmitglieder nicht gegenseitig überschreiben.
+        // Vorrat, eingeplante Rezepte und Einkaufsliste ändern sich zusammen oder gar nicht.
+        cloud.saveStock = ({ pantry, plans, items }) => {
+            const data = {};
+            const fields = changes => Object.fromEntries(Object.entries(changes).map(([id, x]) => [id, x ? clean(x) : deleteField()]));
+            // Leere Angaben weglassen, sie würden sonst das ganze Feld leeren
+            if (pantry && Object.keys(pantry).length) data.pantry = fields(pantry);
+            if (plans && Object.keys(plans).length) data.plans = fields(plans);
+            if (items) data.items = clean(items);
+            if (cloud.ready && Object.keys(data).length) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), data, { merge: true }).catch(saveFailed);
         };
 
         // Ist irgendwo noch die App bis Version 19 offen, löscht sie den Vorrat beim Speichern der
@@ -3492,7 +3759,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             if (data && !data.pantry && !fromCache) {
                 let copy = null;
                 try { copy = JSON.parse(localStorage.getItem(LARDER_COPY)); } catch (e) { /* keine Kopie */ }
-                if (copy?.id === id && Object.keys(copy.pantry || {}).length) { setLarder(copy.pantry); cloud.saveLarder(copy.pantry); return; }
+                if (copy?.id === id && Object.keys(copy.pantry || {}).length) { setLarder(copy.pantry); cloud.saveStock({ pantry: copy.pantry }); return; }
             }
             setLarder(data?.pantry || {});
             try { if (data?.pantry) localStorage.setItem(LARDER_COPY, JSON.stringify({ id, pantry: data.pantry })); } catch (e) { /* nicht schlimm */ }
