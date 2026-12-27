@@ -164,7 +164,8 @@
                         <span>Entdecke Rezepte</span>
                         <span id="recipe-count-badge" class="bg-gray-200 text-slateDark text-xs px-2.5 py-0.5 rounded-full font-semibold">0</span>
                     </h2>
-                    <button type="button" onclick="openPantry()" class="sm:ml-auto mr-2 flex-1 sm:flex-none px-4 py-2 rounded-xl bg-white border border-gray-200 text-slateDark text-xs sm:text-sm font-bold shadow-sm hover:bg-gray-50 whitespace-nowrap"><i class="fa-solid fa-carrot mr-1.5 text-amber-500"></i>Was koche ich?</button>
+                    <button type="button" onclick="photographRecipe()" class="w-full sm:w-auto sm:ml-auto sm:mr-2 px-4 py-2 rounded-xl bg-white border border-gray-200 text-slateDark text-xs sm:text-sm font-bold shadow-sm hover:bg-gray-50 whitespace-nowrap"><i class="fa-solid fa-camera mr-1.5 text-cooking"></i>Rezept abfotografieren</button>
+                    <button type="button" onclick="openPantry()" class="mr-2 flex-1 sm:flex-none px-4 py-2 rounded-xl bg-white border border-gray-200 text-slateDark text-xs sm:text-sm font-bold shadow-sm hover:bg-gray-50 whitespace-nowrap"><i class="fa-solid fa-carrot mr-1.5 text-amber-500"></i>Was koche ich?</button>
                     <button type="button" onclick="openBookModal()" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-white border border-gray-200 text-slateDark text-xs sm:text-sm font-bold shadow-sm hover:bg-gray-50 whitespace-nowrap"><i class="fa-solid fa-book mr-1.5 text-cooking"></i>Kochbuch</button>
                 </div>
 
@@ -340,7 +341,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 13</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 14</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="flex-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link</button>
@@ -351,11 +352,16 @@
                     <div id="ai-mode-link">
                         <input type="url" id="ai-link" aria-label="Link zum Rezept" placeholder="https://… Link zum Rezept einfügen" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30">
                     </div>
-                    <div id="ai-mode-photo" class="hidden">
-                        <label class="block w-full px-4 py-4 bg-white border border-dashed border-gray-300 rounded-xl text-sm font-semibold text-slateMuted text-center cursor-pointer">
-                            <i class="fa-solid fa-image mr-1"></i> <span id="ai-photo-label">Foto aufnehmen oder auswählen (bis zu 4)</span>
-                            <input type="file" id="ai-photo" accept="image/*" multiple class="hidden" onchange="updateAiPhotoLabel()">
-                        </label>
+                    <div id="ai-mode-photo" class="hidden space-y-2">
+                        <p class="text-xs font-semibold text-slateMuted">Handgeschriebener Zettel, Kochbuchseite oder fertiges Gericht. Mehrere Seiten bitte der Reihe nach, bis zu 6.</p>
+                        <div class="flex gap-2">
+                            <button type="button" id="ai-camera-button" onclick="aiEl('camera').click()" class="flex-1 px-3 py-3 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-camera mr-1.5"></i><span id="ai-camera-label">Foto aufnehmen</span></button>
+                            <button type="button" onclick="aiEl('photo').click()" class="flex-1 px-3 py-3 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-image mr-1.5"></i>Bild auswählen</button>
+                        </div>
+                        <input type="file" id="ai-camera" accept="image/*" capture="environment" class="hidden" aria-label="Foto aufnehmen" onchange="addAiPhotos(this)">
+                        <input type="file" id="ai-photo" accept="image/*" multiple class="hidden" aria-label="Bilder auswählen" onchange="addAiPhotos(this)">
+                        <div id="ai-photos" class="hidden grid grid-cols-3 gap-2"></div>
+                        <p class="text-[11px] text-slateMuted">Tipp: Zettel flach hinlegen, gutes Licht, kein Schatten, Schrift soll das Bild füllen.</p>
                     </div>
                     <div id="ai-mode-text" class="hidden">
                         <textarea id="ai-text" rows="3" aria-label="Rezepttext oder Idee" placeholder="Rezepttext einfügen oder Idee beschreiben, z.B. „schnelles Curry mit Kichererbsen“" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30"></textarea>
@@ -538,6 +544,12 @@
                 <p id="auth-status" role="alert" class="hidden text-sm font-semibold break-words"></p>
             </div>
         </div>
+    </div>
+
+    <!-- FOTO GROSS ANSEHEN (zum Vergleichen) -->
+    <div id="photo-viewer" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-black/90 overflow-auto">
+        <button type="button" aria-label="Foto schließen" class="fixed top-4 right-4 w-10 h-10 rounded-full bg-white text-slateDark shadow-md"><i class="fa-solid fa-xmark"></i></button>
+        <img id="photo-viewer-image" alt="Aufgenommenes Rezept" class="mx-auto min-h-full object-contain">
     </div>
 
     <!-- KONTO UND FAMILIE -->
@@ -957,6 +969,9 @@
                 instructions: document.getElementById('form-instructions').value.split('\n').filter(Boolean)
             };
 
+            const unsure = [recipeData.title, ...recipeData.ingredients, ...recipeData.instructions].filter(t => t.includes('[?]')).length;
+            if (unsure && !confirm(`${unsure === 1 ? 'Eine Stelle ist' : unsure + ' Stellen sind'} noch mit [?] markiert, weil die KI sie nicht sicher lesen konnte. Trotzdem speichern?`)) return;
+
             // Nährwerte behalten, solange die Zutaten gleich geblieben sind
             const known = editId && recipes.find(r => r.id === editId);
             if (known && nutritionOf({ ...recipeData, nutrition: known.nutrition })) recipeData.nutrition = known.nutrition;
@@ -977,7 +992,7 @@
             }
 
             showToast(editId ? 'Rezept aktualisiert! ✏️' : 'Neues Rezept gespeichert! 🎉');
-            if (!recipeData.nutrition && navigator.onLine) calculateNutrition(recipeData.id);
+            if (!recipeData.nutrition && !unsure && navigator.onLine) calculateNutrition(recipeData.id);
         }
 
         function deleteRecipe(id) {
@@ -1023,12 +1038,13 @@
         // Schnellstes Modell zuerst. Antwortet eines nicht rechtzeitig, übernimmt das nächste.
         const AI_FAST = { name: 'gemini-3.5-flash-lite', seconds: 40 };
         const AI_BALANCED = { name: 'gemini-3.8-flash', seconds: 60, thinkingLevel: 'LOW' };
+        const AI_READER = { name: 'gemini-3.8-flash', seconds: 90 };
         const AI_THOROUGH = { name: 'gemini-4-hydrogen', seconds: 150 };
         const AI_ORDER = {
             link: [AI_FAST, AI_BALANCED, AI_THOROUGH],
             text: [AI_FAST, AI_BALANCED, AI_THOROUGH],
             pantry: [AI_BALANCED, AI_FAST, AI_THOROUGH], // Mengen abgleichen braucht etwas Sorgfalt
-            photo: [AI_BALANCED, AI_FAST, AI_THOROUGH] // Handschrift und kleine Schrift brauchen mehr Sorgfalt
+            photo: [AI_READER, AI_THOROUGH, AI_FAST] // Handschrift braucht am meisten Sorgfalt
         };
         const AI_SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 
@@ -1132,15 +1148,61 @@
             aiEl('panel').classList.toggle('hidden', !visible);
             aiEl('link').value = '';
             aiEl('text').value = '';
-            aiEl('photo').value = '';
-            updateAiPhotoLabel();
+            clearAiPhotos();
             setAiBusy(false);
             setAiMode('link');
         }
 
-        function updateAiPhotoLabel() {
-            const n = aiEl('photo').files.length;
-            aiEl('photo-label').textContent = n ? `${n} Foto${n > 1 ? 's' : ''} ausgewählt` : 'Foto aufnehmen oder auswählen (bis zu 4)';
+        // ---------- Fotos für die Rezepterkennung ----------
+        const MAX_AI_PHOTOS = 6;
+        let aiPhotos = []; // { file, url }
+
+        // Am PC öffnet "Foto aufnehmen" nur dieselbe Dateiauswahl, deshalb dort ausblenden
+        aiEl('camera-button').classList.toggle('hidden', !matchMedia('(pointer: coarse)').matches);
+
+        function photographRecipe() {
+            openImportModal();
+            setAiMode('photo');
+            aiEl(aiEl('camera-button').classList.contains('hidden') ? 'photo' : 'camera').click();
+        }
+
+        function addAiPhotos(input) {
+            const files = [...input.files];
+            input.value = ''; // damit dasselbe Bild noch einmal gewählt werden kann
+            const free = MAX_AI_PHOTOS - aiPhotos.length;
+            files.slice(0, free).forEach(file => aiPhotos.push({ file, url: URL.createObjectURL(file) }));
+            renderAiPhotos();
+            if (files.length > free) setAiStatus(`Höchstens ${MAX_AI_PHOTOS} Fotos auf einmal.`, true);
+            else if (files.length) setAiStatus('Weitere Seite? Noch ein Foto hinzufügen. Sonst auf „Rezept erstellen“ tippen.');
+        }
+
+        function removeAiPhoto(index) {
+            const [gone] = aiPhotos.splice(index, 1);
+            if (gone) URL.revokeObjectURL(gone.url);
+            renderAiPhotos();
+        }
+
+        function clearAiPhotos() {
+            aiPhotos.forEach(p => URL.revokeObjectURL(p.url));
+            aiPhotos = [];
+            renderAiPhotos();
+        }
+
+        function showAiPhoto(index) {
+            document.getElementById('photo-viewer-image').src = aiPhotos[index].url;
+            document.getElementById('photo-viewer').classList.remove('hidden');
+        }
+
+        function renderAiPhotos() {
+            const box = aiEl('photos');
+            box.classList.toggle('hidden', !aiPhotos.length);
+            box.innerHTML = aiPhotos.map((p, i) => `
+                <div class="relative h-24 rounded-xl overflow-hidden bg-gray-200">
+                    <button type="button" aria-label="Seite ${i + 1} groß ansehen" onclick="showAiPhoto(${i})" class="block w-full h-full"><img src="${p.url}" alt="" class="w-full h-full object-cover"></button>
+                    <span class="absolute bottom-1 left-1 px-1.5 rounded bg-slateDark text-white text-[11px] font-bold">Seite ${i + 1}</span>
+                    <button type="button" aria-label="Seite ${i + 1} entfernen" onclick="removeAiPhoto(${i})" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-white text-slateDark shadow-sm"><i class="fa-solid fa-xmark text-xs"></i></button>
+                </div>`).join('');
+            aiEl('camera-label').textContent = aiPhotos.length ? 'Nächste Seite' : 'Foto aufnehmen';
         }
 
         function aiError(message) { const e = new Error(message); e.friendly = true; return e; }
@@ -1249,12 +1311,12 @@ Regeln:
                 const img = new Image();
                 img.src = url;
                 try { await img.decode(); } catch (e) { throw aiError('Dieses Foto kann der Browser nicht öffnen. Bitte JPG oder PNG verwenden.'); }
-                const scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+                const scale = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.round(img.naturalWidth * scale);
                 canvas.height = Math.round(img.naturalHeight * scale);
                 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                return { inlineData: { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.85).split(',')[1] } };
+                return { inlineData: { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.9).split(',')[1] } };
             } finally { URL.revokeObjectURL(url); }
         }
 
@@ -1602,11 +1664,18 @@ Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings
                     if (!url || !/^https?:$/.test(url.protocol)) throw aiError('Bitte einen vollständigen Link mit https:// einfügen.');
                     request = [buildAiPrompt(`Lies das Rezept auf dieser Seite und übertrage es. Verwende nur, was dort steht: ${url.href}`)];
                 } else if (mode === 'photo') {
-                    const files = [...aiEl('photo').files];
-                    if (!files.length) throw aiError('Bitte zuerst ein Foto auswählen.');
-                    if (files.length > 4) throw aiError('Bitte höchstens 4 Fotos auswählen.');
-                    request = [buildAiPrompt('Die Fotos zeigen ein Rezept (z.B. Buchseite, Zettel) oder ein fertiges Gericht. Ist Rezepttext zu sehen, übertrage ihn genau. Ist nur ein Gericht zu sehen, erstelle ein passendes Rezept und schreibe in missing, dass Zutaten und Mengen geschätzt sind.')];
-                    for (const f of files) request.push(await photoToPart(f));
+                    if (!aiPhotos.length) throw aiError('Bitte zuerst ein Foto aufnehmen oder auswählen.');
+                    request = [buildAiPrompt(`Die ${aiPhotos.length} Fotos zeigen der Reihe nach die Seiten eines Rezepts (z.B. handgeschriebener Zettel, altes Rezeptheft, Buchseite) oder ein fertiges Gericht.
+
+Ist Rezepttext zu sehen, digitalisiere ihn:
+- Lies auch schwer lesbare Handschrift, alte deutsche Schrift (Sütterlin, Kurrent), Randnotizen und Nachträge. Durchgestrichenes weglassen.
+- Übertrage alle Zutaten und Mengen genau so, wie sie dastehen. Rechne nur alte Maße um, z.B. 1 Pfd. = 500 g, 1 Ztr. = 50 kg, und löse Abkürzungen auf (Eßl., Teel., Msp., Pck.).
+- Rate niemals. Ist eine Zahl oder ein Wort nicht sicher lesbar, schreibe an diese Stelle [?] und nenne die Stelle in missing.
+- Fehlen Zeit oder Portionen, schätze sie und schreibe das in missing.
+- Fehlt die Zubereitung ganz, schreibe eine übliche kurze Anleitung und nenne das in missing.
+
+Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und schreibe in missing, dass Zutaten und Mengen geschätzt sind.`)];
+                    for (const p of aiPhotos) request.push(await photoToPart(p.file));
                 } else {
                     const text = aiEl('text').value.trim();
                     if (!text) throw aiError('Bitte einen Text oder eine Idee eingeben.');
