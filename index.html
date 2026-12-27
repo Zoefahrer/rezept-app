@@ -417,7 +417,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 27</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 28</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -819,6 +819,23 @@
         </div>
     </div>
 
+    <!-- KONTO LÖSCHEN -->
+    <div id="delete-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <form onsubmit="event.preventDefault(); cloud.deleteAccount()" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
+            <h3 class="font-extrabold text-lg">Konto endgültig löschen?</h3>
+            <div class="text-sm space-y-2">
+                <p>Gelöscht werden dein Zugang, deine eigene Sammlung mit allen Rezepten, Einkaufsliste, Vorratskammer, verschickte Rezepte und eine Premium-Laufzeit. <strong>Das lässt sich nicht rückgängig machen.</strong></p>
+                <p>Möchtest du Rezepte behalten, speichere sie vorher als Kochbuch.</p>
+            </div>
+            <p id="delete-family" class="hidden p-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-semibold"></p>
+            <label id="delete-password-box" class="hidden block text-sm font-bold">Dein Passwort zur Bestätigung<input type="password" id="delete-password" autocomplete="current-password" class="mt-1 w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold"></label>
+            <label class="flex items-start gap-3 text-sm font-semibold"><input type="checkbox" id="delete-sure" onchange="document.getElementById('delete-run').disabled = !this.checked" class="h-5 w-5 flex-shrink-0"> Ja, alles unwiderruflich löschen</label>
+            <p id="delete-status" role="status" class="hidden text-sm font-semibold"></p>
+            <button type="submit" id="delete-run" disabled class="w-full px-4 py-3 rounded-xl bg-rose-600 text-white text-sm font-bold disabled:opacity-50">Endgültig löschen</button>
+            <button type="button" onclick="cloud.closeDelete()" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">Abbrechen</button>
+        </form>
+    </div>
+
     <!-- KONTO UND FAMILIE -->
     <div id="account-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-5">
@@ -888,7 +905,8 @@
             </div>
             <p id="account-status" role="status" class="hidden text-sm font-semibold"></p>
             <button type="button" onclick="cloud.copyUserId()" class="block mx-auto text-xs font-semibold text-slateMuted underline">Nutzerkennung kopieren</button>
-            <button type="button" onclick="cloud.signOut()" class="w-full py-2.5 rounded-xl border border-gray-200 font-bold text-sm">Abmelden</button>
+            <button type="button" id="account-signout" onclick="cloud.signOut()" class="w-full py-2.5 rounded-xl border border-gray-200 font-bold text-sm disabled:opacity-60">Abmelden</button>
+            <button type="button" onclick="cloud.askDeleteAccount()" class="w-full py-2 text-sm font-bold text-rose-600">Konto löschen</button>
         </div>
     </div>
 
@@ -4293,10 +4311,11 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         import { initializeApp } from './firebase-app.js';
         import {
             getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+            deleteUser, reauthenticateWithPopup, reauthenticateWithCredential, EmailAuthProvider,
             createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut
         } from './firebase-auth.js';
         import {
-            initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, setDoc,
+            initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocFromServer, getDocsFromServer, setDoc,
             deleteDoc, writeBatch, onSnapshot, arrayUnion, arrayRemove, deleteField, increment, Timestamp, terminate,
             clearIndexedDbPersistence
         } from './firebase-firestore.js';
@@ -4401,20 +4420,133 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             showStatus('auth-status', 'Falls es zu dieser Adresse ein Konto gibt, ist die E-Mail zum Zurücksetzen unterwegs.');
         });
 
-        cloud.signOut = async () => {
-            if (!navigator.onLine) { showStatus('account-status', 'Abmelden geht nur mit Internet, damit keine Änderungen verloren gehen.', true); return; }
-            stop();
-            await signOut(auth);
-            // Rezepte vom Gerät entfernen, falls es mehrere Personen nutzen
+        let leaving = false; // Abmelden oder Löschen läuft in diesem Fenster
+
+        // Alles vom Gerät entfernen, falls es mehrere Personen nutzen. Ein anderes Fenster oder ein
+        // langsamer Browser kann das blockieren, deshalb nie endlos warten: Der Rest wird später gelöscht.
+        async function clearDevice(everything = false) {
+            // Beim Abmelden bleiben Rezepte der ganz alten Version liegen, sie könnten noch nicht übernommen sein
+            const keep = everything ? [] : [OLD_DONE, 'gourmetchef_recipes', 'gourmetchef_shopping'];
+            try { Object.keys(localStorage).filter(k => k.startsWith('gourmetchef_') && !keep.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { console.error('Aufräumen:', e); }
+            const limited = (promise, ms) => Promise.race([promise, new Promise(done => setTimeout(done, ms))]);
             try {
-                localStorage.removeItem(PLACE_KEY);
-                localStorage.removeItem('gourmetchef_pantry');
-                localStorage.removeItem(LARDER_COPY);
-                localStorage.removeItem('gourmetchef_bons');
-                await terminate(db);
-                await clearIndexedDbPersistence(db);
+                await limited(terminate(db), 2500);
+                await limited(clearIndexedDbPersistence(db), 2500);
             } catch (e) { console.error('Aufräumen:', e); }
             location.reload();
+        }
+
+        cloud.signOut = async () => {
+            if (leaving) return;
+            if (!navigator.onLine) { showStatus('account-status', 'Abmelden geht nur mit Internet, damit keine Änderungen verloren gehen.', true); el('account-status').scrollIntoView({ block: 'nearest' }); return; }
+            const button = el('account-signout');
+            leaving = true;
+            button.disabled = true;
+            button.textContent = 'Wird abgemeldet …';
+            try {
+                stop();
+                await signOut(auth);
+            } catch (e) {
+                console.error('Abmelden:', e);
+                leaving = false;
+                button.disabled = false;
+                button.textContent = 'Abmelden';
+                showStatus('account-status', 'Das Abmelden hat nicht geklappt. Bitte die Seite neu laden und noch einmal versuchen.', true);
+                el('account-status').scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            closeAccount();
+            showAuthScreen('Du wirst abgemeldet …', false);
+            await clearDevice();
+        };
+
+        // ---------- Konto löschen ----------
+        const usesPassword = () => user.providerData.some(p => p.providerId === 'password');
+
+        cloud.askDeleteAccount = () => {
+            if (!user) return;
+            const others = family && family.ownerId === user.uid ? family.members.length - 1 : 0;
+            el('delete-family').classList.toggle('hidden', !others);
+            el('delete-family').textContent = others ? `Achtung: ${others === 1 ? '1 weitere Person nutzt' : others + ' weitere Personen nutzen'} deine Sammlung und ${others === 1 ? 'verliert' : 'verlieren'} dann alle Rezepte darin. Verschickt sie vorher über „Rezepte tauschen“.` : '';
+            el('delete-password-box').classList.toggle('hidden', !usesPassword());
+            el('delete-password').value = '';
+            el('delete-sure').checked = false;
+            el('delete-run').disabled = true;
+            showStatus('delete-status', '');
+            closeAccount();
+            el('delete-modal').classList.remove('hidden');
+        };
+        cloud.closeDelete = () => { if (!leaving) el('delete-modal').classList.add('hidden'); };
+
+        async function deleteAllData() {
+            const uid = user.uid;
+            const profile = (await getDocFromServer(doc(db, 'users', uid))).data() || {};
+            const own = profile.ownCollectionId || ownId;
+            // Zuerst das, was nur mit den neuen Datenbank-Regeln geht. Fehlen sie, ist noch nichts verloren.
+            if (own) {
+                await deleteDoc(doc(db, 'collections', own, 'data', 'shopping'));
+                const all = (await getDocsFromServer(recipesOf(own))).docs;
+                for (let i = 0; i < all.length; i += 400) {
+                    const batch = writeBatch(db);
+                    all.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                    await batch.commit();
+                }
+            }
+            for (const code of Object.keys(profile.shares || {})) await deleteDoc(doc(db, 'shares', code)).catch(e => console.error('Verschicktes Rezept:', e));
+            for (const code of Object.keys(profile.invites || {})) await deleteDoc(doc(db, 'invites', code)).catch(e => console.error('Einladung:', e));
+            const batch = writeBatch(db);
+            if (profile.collectionId && profile.collectionId !== own) {
+                batch.update(doc(db, 'collections', profile.collectionId), { members: arrayRemove(uid), [`names.${uid}`]: deleteField() });
+            }
+            if (own) {
+                batch.delete(doc(db, 'usage', own));
+                batch.delete(doc(db, 'collections', own));
+            }
+            batch.delete(doc(db, 'premium', uid));
+            batch.delete(doc(db, 'users', uid));
+            await batch.commit();
+        }
+
+        cloud.deleteAccount = async () => {
+            if (leaving) return;
+            const status = (text, bad = true) => showStatus('delete-status', text, bad);
+            if (!navigator.onLine) { status('Zum Löschen brauchst du Internet.'); return; }
+            const button = el('delete-run'), place = { uid: user.uid, ownId, currentId };
+            button.disabled = true;
+            status('Bitte einen Moment …', false);
+            try {
+                // Erst bestätigen lassen, dass es wirklich die Person selbst ist
+                if (usesPassword()) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, el('delete-password').value));
+                else await reauthenticateWithPopup(user, new GoogleAuthProvider());
+            } catch (e) {
+                console.error('Bestätigen:', e.code);
+                button.disabled = false;
+                status(['auth/wrong-password', 'auth/invalid-credential', 'auth/missing-password', 'auth/invalid-login-credentials'].includes(e.code) ? 'Das Passwort stimmt nicht.'
+                    : ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code) ? 'Die Bestätigung bei Google wurde abgebrochen.'
+                    : e.code === 'auth/popup-blocked' ? 'Der Browser hat das Google-Fenster blockiert. Bitte erlauben und noch einmal versuchen.'
+                    : e.code === 'auth/user-mismatch' ? 'Das war ein anderes Google-Konto. Bitte das angemeldete wählen.'
+                    : e.code === 'auth/too-many-requests' ? 'Zu viele Versuche. Bitte in ein paar Minuten noch einmal probieren.'
+                    : 'Die Bestätigung hat nicht geklappt. Bitte noch einmal versuchen.');
+                return;
+            }
+            leaving = true;
+            status('Deine Daten werden gelöscht …', false);
+            stop();
+            try {
+                await deleteAllData();
+                await deleteUser(user);
+            } catch (e) {
+                console.error('Konto löschen:', e);
+                leaving = false;
+                button.disabled = false;
+                status(e.code === 'permission-denied' ? 'Das Löschen ist in der Datenbank noch nicht freigegeben. Der Betreiber muss die neuen Datenbank-Regeln veröffentlichen.'
+                    : 'Das Löschen wurde unterbrochen. Bitte noch einmal auf „Endgültig löschen“ tippen.');
+                ownId = place.ownId;
+                if (e.code === 'permission-denied' && place.currentId) listen(place.currentId);
+                return;
+            }
+            status('Dein Konto ist gelöscht.', false);
+            await clearDevice(true);
         };
 
         function showAuthScreen(lead, withForm) {
@@ -4425,6 +4557,9 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
 
         onAuthStateChanged(auth, async current => {
             if (current && user && current.uid === user.uid) return;
+            if (leaving && !current) return; // dieses Fenster räumt gerade selbst auf
+            // In einem anderen Fenster abgemeldet: neu laden, damit hier nichts offen bleibt
+            if (!current && user) { stop(); location.reload(); return; }
             stop();
             user = current;
             if (!user) { showAuthScreen(sharedLink ? 'Jemand schickt dir ein Rezept. Melde dich an, um es zu übernehmen.' : sharedText ? 'Melde dich an, um das Rezept zu übernehmen.' : 'Deine Rezepte, überall dabei.', true); return; }
@@ -4742,10 +4877,12 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         cloud.createInvite = () => familyAction('account-invite', async () => {
             if (tariff.active && !isPremium()) { showLimit('Familie einladen gehört zu Premium.', 'Wer schon in deiner Sammlung ist, bleibt drin. Einzelne Rezepte verschickst du weiter kostenlos über „Rezepte tauschen“.'); return; }
             const code = randomCode();
+            const expires = Date.now() + 7 * 24 * 60 * 60 * 1000;
             await setDoc(doc(db, 'invites', code), {
-                collectionId: currentId, createdBy: user.uid, round: family.inviteRound,
-                expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)
+                collectionId: currentId, createdBy: user.uid, round: family.inviteRound, expiresAt: Timestamp.fromMillis(expires)
             });
+            // Merken, damit der Code beim Löschen des Kontos mit verschwindet
+            setDoc(doc(db, 'users', user.uid), { invites: { [code]: expires } }, { merge: true }).catch(e => console.error('Code merken:', e));
             el('account-code').textContent = code.slice(0, 5) + '-' + code.slice(5);
             el('account-code').classList.remove('hidden');
         });
