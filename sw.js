@@ -1,20 +1,17 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v11';
+const VERSION = 'v12';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
 const MAX_PHOTOS = 300;
 const FILES = ['./', 'app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
-    'schrift.woff2', 'schrift-ext.woff2', 'symbole.woff2', 'symbole-duenn.woff2'];
-// Datenbank-Bausteine: praktisch, aber für das Ansehen nicht zwingend
-const EXTRAS = ['https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js',
-    'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js'];
+    'schrift.woff2', 'schrift-ext.woff2', 'symbole.woff2', 'symbole-duenn.woff2',
+    'firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
 const PHOTO_HOSTS = ['thumb.wikimedia.org', 'upload.wikimedia.org', 'images.unsplash.com'];
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
         const cache = await caches.open(APP);
         await cache.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
-        await Promise.allSettled(EXTRAS.map(u => cache.add(u)));
         await self.skipWaiting();
     })());
 });
@@ -67,7 +64,7 @@ self.addEventListener('fetch', event => {
         if (url.href.startsWith(self.registration.scope)) event.respondWith(page(event));
     } else if (PHOTO_HOSTS.includes(url.hostname)) {
         event.respondWith(photo(request));
-    } else if (url.origin === self.location.origin || EXTRAS.includes(url.href)) {
+    } else if (url.origin === self.location.origin) {
         event.respondWith(caches.open(APP).then(c => c.match(request.url)).then(saved => saved || fetch(request)));
     }
 });

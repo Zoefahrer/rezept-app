@@ -107,8 +107,9 @@
                     <div class="flex items-center gap-2 sm:gap-3">
                         <button onclick="openImportModal()" class="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm shadow-md transition-all transform active:scale-95">
                             <i class="fa-solid fa-plus text-amber-400"></i>
-                            <span>Neues Rezept</span>
+                            <span aria-hidden="true" class="sm:hidden">Neu</span><span class="sr-only sm:not-sr-only">Neues Rezept</span>
                         </button>
+                        <button type="button" aria-label="Konto und Familie" onclick="openAccount()" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-slateDark"><i class="fa-solid fa-user"></i></button>
                     </div>
                 </div>
             </div>
@@ -116,12 +117,18 @@
 
         <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-            <div id="offline-hint" role="status" class="hidden mb-4 px-4 py-3 rounded-2xl bg-slateDark text-white text-sm font-semibold"><i class="fa-solid fa-plane mr-2 text-amber-400"></i>Offline: Du siehst deine gespeicherten Rezepte. Ändern und KI gehen wieder mit Internet.</div>
+            <div id="offline-hint" role="status" class="hidden mb-4 px-4 py-3 rounded-2xl bg-slateDark text-white text-sm font-semibold"><i class="fa-solid fa-plane mr-2 text-amber-400"></i>Offline: Du siehst deine gespeicherten Rezepte. Änderungen werden später übertragen, die KI braucht Internet.</div>
             <div id="install-hint" class="hidden mb-4 p-4 rounded-2xl bg-orange-50 border border-orange-100 flex items-center gap-3">
                 <img src="icon-192.png" alt="" class="w-11 h-11 rounded-xl">
                 <p id="install-text" class="flex-1 text-sm font-semibold">GourmetChef als App installieren, auch offline nutzbar.</p>
                 <button type="button" id="install-button" onclick="installApp()" class="px-4 py-2 rounded-xl bg-cooking text-white text-sm font-bold">Installieren</button>
                 <button type="button" aria-label="Hinweis schließen" onclick="hideInstallHint()" class="p-1 text-gray-400"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div id="import-hint" class="hidden mb-4 p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                <p id="import-text" class="text-sm font-semibold mb-3"></p>
+                <button type="button" id="import-button" onclick="cloud.importOld()" class="px-4 py-2 rounded-xl bg-cooking text-white text-sm font-bold disabled:opacity-60">In mein Konto übernehmen</button>
+                <button type="button" onclick="cloud.skipOld()" class="px-3 py-2 text-sm font-bold text-slateMuted">Nicht übernehmen</button>
             </div>
 
             <!-- VIEW 1: RECIPE LIST & FILTER -->
@@ -321,7 +328,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 11</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 12</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="flex-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link</button>
@@ -484,6 +491,77 @@
         <div id="book-pages" class="p-3 sm:p-6"></div>
     </div>
 
+    <!-- ANMELDUNG -->
+    <div id="auth-screen" class="fixed inset-0 z-40 bg-bgLight overflow-y-auto">
+        <div class="min-h-full flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-white rounded-3xl shadow-card border border-gray-100 p-6 space-y-4">
+                <div class="text-center">
+                    <img src="icon-192.png" alt="" class="w-16 h-16 mx-auto mb-3 rounded-2xl">
+                    <h1 class="text-2xl font-extrabold">GourmetChef</h1>
+                    <p id="auth-lead" class="text-sm font-medium text-slateMuted mt-1">Wird geladen …</p>
+                </div>
+                <div id="auth-form-box" class="hidden space-y-4">
+                    <button type="button" id="auth-google" onclick="cloud.signInGoogle()" class="w-full py-3 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 font-bold text-sm disabled:opacity-60">Mit Google anmelden</button>
+                    <div class="flex items-center gap-3 text-xs font-semibold text-gray-400"><span class="flex-1 h-px bg-gray-200"></span>oder mit E-Mail<span class="flex-1 h-px bg-gray-200"></span></div>
+                    <form id="auth-form" onsubmit="event.preventDefault(); cloud.submitEmail()" class="space-y-3">
+                        <div id="auth-name-box" class="hidden">
+                            <label for="auth-name" class="block text-xs font-bold mb-1">Name (sehen nur Mitglieder deiner Sammlung)</label>
+                            <input type="text" id="auth-name" maxlength="40" autocomplete="name" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                        </div>
+                        <div>
+                            <label for="auth-email" class="block text-xs font-bold mb-1">E-Mail</label>
+                            <input type="email" id="auth-email" required autocomplete="username" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                        </div>
+                        <div>
+                            <label for="auth-password" class="block text-xs font-bold mb-1">Passwort</label>
+                            <input type="password" id="auth-password" required autocomplete="current-password" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                        </div>
+                        <button type="submit" id="auth-submit" class="w-full py-3 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md disabled:opacity-60">Anmelden</button>
+                    </form>
+                    <div class="flex justify-between text-xs font-bold">
+                        <button type="button" id="auth-switch" onclick="cloud.toggleRegister()" class="text-cooking py-1">Neues Konto erstellen</button>
+                        <button type="button" id="auth-reset" onclick="cloud.resetPassword()" class="text-slateMuted py-1">Passwort vergessen?</button>
+                    </div>
+                </div>
+                <p id="auth-status" role="alert" class="hidden text-sm font-semibold break-words"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- KONTO UND FAMILIE -->
+    <div id="account-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-elevated p-6 space-y-5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-lg">Konto und Familie</h3>
+                <button type="button" aria-label="Schließen" onclick="closeAccount()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-slateMuted">Angemeldet als</p>
+                <p id="account-user" class="font-bold break-words"></p>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-sm">Wer diese Sammlung nutzt</h4>
+                <div id="account-members" class="border border-gray-200 rounded-xl divide-y divide-gray-100"></div>
+                <button type="button" id="account-leave" onclick="cloud.leaveFamily()" class="hidden text-sm font-bold text-rose-600 py-1">Gemeinsame Sammlung verlassen</button>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-sm">Familie einladen</h4>
+                <p class="text-xs font-medium text-slateMuted">Wer den Code hat, kann alle Rezepte dieser Sammlung sehen, ändern und löschen. Er gilt 7 Tage.</p>
+                <button type="button" id="account-invite" onclick="cloud.createInvite()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60">Einladungscode erstellen</button>
+                <p id="account-code" class="hidden text-center text-xl font-extrabold tracking-widest bg-orange-50 rounded-xl py-3 select-all"></p>
+            </div>
+            <div class="space-y-2">
+                <label for="account-join-code" class="block font-extrabold text-sm">Einladungscode einlösen</label>
+                <div class="flex gap-2">
+                    <input type="text" id="account-join-code" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold uppercase">
+                    <button type="button" id="account-join" onclick="cloud.joinFamily()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60">Beitreten</button>
+                </div>
+            </div>
+            <p id="account-status" role="status" class="hidden text-sm font-semibold"></p>
+            <button type="button" onclick="cloud.signOut()" class="w-full py-2.5 rounded-xl border border-gray-200 font-bold text-sm">Abmelden</button>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-20 md:bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slateDark text-white px-5 py-3 rounded-2xl shadow-elevated flex items-center gap-3 text-xs sm:text-sm font-bold border border-slate-700">
         <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
@@ -492,21 +570,6 @@
 
     <!-- MAIN APP SCRIPT -->
     <script>
-        const DEFAULT_RECIPES = [
-            {
-                id: 'rec-1',
-                title: 'Cremige Knoblauch-Toscana Pasta',
-                mainCategory: 'kochen',
-                subcategory: 'Hauptspeise',
-                time: 25,
-                servings: 4,
-                image: 'https://images.unsplash.com/photo-1621996346565-e3d5d6281352?auto=format&fit=crop&w=800&q=80',
-                isFavorite: true,
-                ingredients: ['400g Penne oder Tagliatelle', '200g getrocknete Tomaten', '3 Zehen Knoblauch', '200ml Schlagsahne', '100g Blattspinat', '60g Parmesan', '2 EL Olivenöl', 'Salz und Pfeffer'],
-                instructions: ['Pasta kochen.', 'Knoblauch & Tomaten anbraten.', 'Sahne & Spinat dazugeben.', 'Parmesan einrühren & verfeinern.']
-            }
-        ];
-
         const SUBCATEGORIES = {
             kochen: ['Alle', 'Hauptspeise', 'Snack & Salat', 'Suppe', 'Schnell & Einfach'],
             backen: ['Alle', 'Kuchen', 'Brot & Brötchen', 'Dessert & Süßes', 'Glutenfrei/Vegan']
@@ -527,18 +590,6 @@
         function safeId(id) { return String(id).replace(/[^\w-]/g, ''); }
 
         function initApp() {
-            const savedRecipes = localStorage.getItem('gourmetchef_recipes');
-            if (savedRecipes) {
-                try { recipes = JSON.parse(savedRecipes); } catch (e) { recipes = DEFAULT_RECIPES; }
-            } else {
-                recipes = DEFAULT_RECIPES;
-            }
-
-            const savedShopping = localStorage.getItem('gourmetchef_shopping');
-            if (savedShopping) {
-                try { shoppingList = JSON.parse(savedShopping); } catch (e) { shoppingList = []; }
-            }
-
             updateSubcategoryChips();
             renderRecipes();
             renderShoppingList();
@@ -546,23 +597,17 @@
             updateFormSubcategories();
         }
 
-        // Rezepte nur ändern, wenn der aktuelle Stand aus der Cloud da ist. Sonst könnte
-        // ein veralteter Stand die Rezepte auf den anderen Geräten überschreiben.
+        // Speichern läuft über window.cloud (siehe unten). Ohne Internet merkt sich die
+        // Datenbank Änderungen auf dem Gerät und überträgt sie später.
         function canEditRecipes() {
-            if (!navigator.onLine) { showToast('Offline: Ändern geht erst wieder mit Internet.'); return false; }
-            if (!window.cloudReady) { showToast('Verbindung wird noch aufgebaut. Bitte gleich noch einmal versuchen.'); return false; }
-            return true;
-        }
-
-        function saveRecipesToStorage() {
-            localStorage.setItem('gourmetchef_recipes', JSON.stringify(recipes));
-            if (window.saveToCloud) window.saveToCloud({ recipes });
+            if (window.cloud?.ready) return true;
+            showToast('Deine Sammlung wird noch geladen. Bitte gleich noch einmal versuchen.');
+            return false;
         }
 
         function saveShoppingToStorage() {
-            localStorage.setItem('gourmetchef_shopping', JSON.stringify(shoppingList));
             updateShoppingBadge();
-            if (window.saveToCloud) window.saveToCloud({ shoppingList });
+            window.cloud?.saveShopping(shoppingList);
         }
 
         function switchView(viewName, recipeId = null) {
@@ -682,7 +727,7 @@
             const recipe = recipes.find(r => r.id === id);
             if (recipe) {
                 recipe.isFavorite = !recipe.isFavorite;
-                saveRecipesToStorage();
+                window.cloud.saveRecipe(recipe);
                 renderRecipes();
                 if (activeView === 'favorites') renderFavorites();
                 showToast(recipe.isFavorite ? 'Zu Favoriten hinzugefügt ❤️' : 'Aus Favoriten entfernt');
@@ -893,6 +938,7 @@
                 servings: parseInt(document.getElementById('form-servings').value) || 4,
                 image: document.getElementById('form-image').value.trim(),
                 imageCredit: document.getElementById('form-image').value.trim() ? imageCredit : null,
+                createdAt: (editId && recipes.find(r => r.id === editId)?.createdAt) || Date.now(),
                 isFavorite: editId ? (recipes.find(r => r.id === editId)?.isFavorite || false) : false,
                 ingredients: document.getElementById('form-ingredients').value.split('\n').filter(Boolean),
                 instructions: document.getElementById('form-instructions').value.split('\n').filter(Boolean)
@@ -905,7 +951,7 @@
                 recipes.unshift(recipeData);
             }
 
-            saveRecipesToStorage();
+            window.cloud.saveRecipe(recipeData);
             closeImportModal();
             renderRecipes();
 
@@ -920,7 +966,7 @@
             if (!canEditRecipes()) return;
             if (confirm('Rezept wirklich löschen?')) {
                 recipes = recipes.filter(r => r.id !== id);
-                saveRecipesToStorage();
+                window.cloud.deleteRecipe(id);
                 switchView('recipes');
                 renderRecipes();
             }
@@ -931,6 +977,22 @@
             document.getElementById('toast-message').textContent = msg;
             toast.classList.remove('translate-y-20', 'opacity-0');
             setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 3000);
+        }
+
+        function openAccount() {
+            showStatus('account-status', '');
+            document.getElementById('account-code').classList.add('hidden');
+            document.getElementById('account-join-code').value = '';
+            document.getElementById('account-modal').classList.remove('hidden');
+        }
+        function closeAccount() { document.getElementById('account-modal').classList.add('hidden'); }
+
+        function showStatus(id, text, isError = false) {
+            const el = document.getElementById(id);
+            el.textContent = text;
+            el.classList.toggle('hidden', !text);
+            el.classList.toggle('text-rose-600', isError);
+            el.classList.toggle('text-emerald-700', !isError);
         }
 
         window.onload = initApp;
@@ -1074,7 +1136,7 @@
                         import(`${AI_SDK}/firebase-app-check.js`),
                         import(`${AI_SDK}/firebase-ai.js`)
                     ]);
-                    const app = appSdk.getApps()[0] || appSdk.initializeApp(window.gourmetFirebaseConfig);
+                    const app = appSdk.initializeApp(window.gourmetFirebaseConfig, 'ki-' + Date.now());
                     const appCheck = checkSdk.initializeAppCheck(app, {
                         provider: new checkSdk.CustomProvider({ getToken: fetchAppCheckToken }),
                         isTokenAutoRefreshEnabled: false
@@ -1703,50 +1765,400 @@ Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings
         }
     </script>
 
-    <!-- FIREBASE SYNCHRONISATION -->
+    <!-- KONTO, DATENBANK UND FAMILIE (Firebase) -->
     <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-      import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeApp } from './firebase-app.js';
+        import {
+            getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+            createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut
+        } from './firebase-auth.js';
+        import {
+            initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, setDoc,
+            deleteDoc, writeBatch, onSnapshot, arrayUnion, arrayRemove, deleteField, increment, Timestamp, terminate,
+            clearIndexedDbPersistence
+        } from './firebase-firestore.js';
 
-      const firebaseConfig = {
-        apiKey: "AIzaSyCOMpewZO0VzMDOvsx6AbEJAKnFDRkUlus",
-        authDomain: "gourmetchef-24773.firebaseapp.com",
-        projectId: "gourmetchef-24773",
-        storageBucket: "gourmetchef-24773.firebasestorage.app",
-        messagingSenderId: "211718443592",
-        appId: "1:211718443592:web:53220caac60e1c494f3e7d",
-        measurementId: "G-V8G9M7JXDR"
-      };
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOMpewZO0VzMDOvsx6AbEJAKnFDRkUlus",
+            authDomain: "gourmetchef-24773.firebaseapp.com",
+            projectId: "gourmetchef-24773",
+            storageBucket: "gourmetchef-24773.firebasestorage.app",
+            messagingSenderId: "211718443592",
+            appId: "1:211718443592:web:53220caac60e1c494f3e7d",
+            measurementId: "G-V8G9M7JXDR"
+        };
+        window.gourmetFirebaseConfig = firebaseConfig;
 
-      window.gourmetFirebaseConfig = firebaseConfig;
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-      const docRef = doc(db, "appData", "shared");
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        auth.languageCode = 'de';
+        const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
-      window.saveToCloud = async function(changes) {
-        try {
-          await setDoc(docRef, { ...changes, updatedAt: new Date().toISOString() }, { merge: true });
-        } catch (e) { console.error("Cloud-Error:", e); }
-      };
+        const el = id => document.getElementById(id);
+        const PLACE_KEY = 'gourmetchef_sammlung'; // merkt sich die Sammlung für den schnellen Start ohne Internet
+        let user = null;
+        let ownId = null;        // eigene Sammlung
+        let currentId = null;    // gerade geöffnete Sammlung
+        let family = null;       // Mitglieder der geöffneten Sammlung
+        let stopListening = [];
+        let registering = false;
 
-      onSnapshot(docRef, (snapshot) => {
-        if (snapshot.metadata?.fromCache) return;
-        window.cloudReady = true;
-        if (snapshot.exists()) {
-          const data = snapshot.data();
-          if (data.recipes && data.recipes.length > 0) {
-            recipes = data.recipes;
-            localStorage.setItem('gourmetchef_recipes', JSON.stringify(recipes));
-            if (activeView === 'recipes') renderRecipes();
-            if (activeView === 'favorites') renderFavorites();
-            if (activeView === 'detail' && currentRecipeDetail) loadRecipeDetail(currentRecipeDetail.id);
-          } else if (recipes.length > 0) {
-            window.saveToCloud({ recipes, shoppingList });
-          }
-        } else if (recipes.length > 0) {
-          window.saveToCloud({ recipes, shoppingList });
+        const recipesOf = id => collection(db, 'collections', id, 'recipes');
+        const displayName = () => (user.displayName || (user.email || '').split('@')[0] || 'Mitglied').slice(0, 40);
+        const clean = value => JSON.parse(JSON.stringify(value)); // Firestore erlaubt kein "undefined"
+
+        const cloud = window.cloud = { ready: false };
+
+        // ---------- Anmeldung ----------
+        const AUTH_ERRORS = {
+            'auth/invalid-credential': 'E-Mail oder Passwort stimmt nicht.',
+            'auth/wrong-password': 'E-Mail oder Passwort stimmt nicht.',
+            'auth/user-not-found': 'E-Mail oder Passwort stimmt nicht.',
+            'auth/invalid-email': 'Diese E-Mail-Adresse ist ungültig.',
+            'auth/email-already-in-use': 'Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden, vielleicht auch über Google.',
+            'auth/weak-password': 'Das Passwort ist zu einfach. Bitte mindestens 8 Zeichen verwenden.',
+            'auth/password-does-not-meet-requirements': 'Das Passwort ist zu einfach. Bitte ein längeres verwenden.',
+            'auth/too-many-requests': 'Zu viele Versuche. Bitte später noch einmal probieren.',
+            'auth/network-request-failed': 'Keine Verbindung. Zum Anmelden brauchst du Internet.',
+            'auth/popup-blocked': 'Der Browser hat das Google-Fenster blockiert. Bitte Pop-ups für diese Seite erlauben.',
+            'auth/user-disabled': 'Dieses Konto wurde gesperrt.',
+            'auth/operation-not-allowed': 'Diese Anmeldung ist in Firebase noch nicht aktiviert.',
+            'auth/configuration-not-found': 'Die Anmeldung ist in Firebase noch nicht aktiviert.',
+            'auth/unauthorized-domain': 'Diese Internetadresse ist in Firebase noch nicht als Domain freigegeben.'
+        };
+
+        async function authAction(action) {
+            const buttons = ['auth-google', 'auth-submit', 'auth-reset'].map(el);
+            buttons.forEach(b => { b.disabled = true; });
+            showStatus('auth-status', '');
+            try {
+                await action();
+            } catch (e) {
+                if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'].includes(e.code)) return;
+                console.error('Anmeldung:', e);
+                showStatus('auth-status', AUTH_ERRORS[e.code] || `Das hat nicht geklappt. (${e.code || e.message})`, true);
+            } finally {
+                buttons.forEach(b => { b.disabled = false; });
+            }
         }
-      });
+
+        cloud.signInGoogle = () => authAction(() => {
+            const provider = new GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            return signInWithPopup(auth, provider);
+        });
+
+        cloud.submitEmail = () => authAction(async () => {
+            const email = el('auth-email').value.trim();
+            const password = el('auth-password').value;
+            if (!registering) return signInWithEmailAndPassword(auth, email, password);
+            if (password.length < 8) throw Object.assign(new Error(), { code: 'auth/weak-password' });
+            pendingName = el('auth-name').value.trim().slice(0, 40);
+            const { user: created } = await createUserWithEmailAndPassword(auth, email, password);
+            if (pendingName) await updateProfile(created, { displayName: pendingName }).catch(() => {});
+            sendEmailVerification(created).catch(e => console.error('Bestätigungsmail:', e));
+        });
+        let pendingName = '';
+
+        cloud.toggleRegister = () => {
+            registering = !registering;
+            el('auth-name-box').classList.toggle('hidden', !registering);
+            el('auth-submit').textContent = registering ? 'Konto erstellen' : 'Anmelden';
+            el('auth-switch').textContent = registering ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen';
+            el('auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+            el('auth-reset').classList.toggle('hidden', registering);
+            showStatus('auth-status', '');
+        };
+
+        cloud.resetPassword = () => authAction(async () => {
+            const email = el('auth-email').value.trim();
+            if (!email) { showStatus('auth-status', 'Bitte oben zuerst deine E-Mail-Adresse eintragen.', true); return; }
+            await sendPasswordResetEmail(auth, email);
+            showStatus('auth-status', 'Falls es zu dieser Adresse ein Konto gibt, ist die E-Mail zum Zurücksetzen unterwegs.');
+        });
+
+        cloud.signOut = async () => {
+            if (!navigator.onLine) { showStatus('account-status', 'Abmelden geht nur mit Internet, damit keine Änderungen verloren gehen.', true); return; }
+            stop();
+            await signOut(auth);
+            // Rezepte vom Gerät entfernen, falls es mehrere Personen nutzen
+            try {
+                localStorage.removeItem(PLACE_KEY);
+                localStorage.removeItem('gourmetchef_pantry');
+                await terminate(db);
+                await clearIndexedDbPersistence(db);
+            } catch (e) { console.error('Aufräumen:', e); }
+            location.reload();
+        };
+
+        function showAuthScreen(lead, withForm) {
+            el('auth-screen').classList.remove('hidden');
+            el('auth-lead').textContent = lead;
+            el('auth-form-box').classList.toggle('hidden', !withForm);
+        }
+
+        onAuthStateChanged(auth, async current => {
+            if (current && user && current.uid === user.uid) return;
+            stop();
+            user = current;
+            if (!user) { showAuthScreen('Deine Rezepte, überall dabei.', true); return; }
+            el('auth-password').value = '';
+            showStatus('auth-status', '');
+            showAuthScreen('Deine Sammlung wird geöffnet …', false);
+            try {
+                await openAccountData();
+            } catch (e) {
+                console.error('Konto öffnen:', e);
+                showAuthScreen('', false);
+                showStatus('auth-status', e.code === 'permission-denied'
+                    ? 'Die Datenbank lehnt den Zugriff ab. Bitte die neuen Datenbank-Regeln in Firebase veröffentlichen.'
+                    : 'Deine Sammlung lässt sich gerade nicht öffnen. Bitte Internetverbindung prüfen und die Seite neu laden.', true);
+            }
+        });
+
+        // ---------- Sammlung öffnen ----------
+        function rememberPlace() {
+            try { localStorage.setItem(PLACE_KEY, JSON.stringify({ uid: user.uid, ownId, currentId })); } catch (e) { /* nicht schlimm */ }
+        }
+
+        async function openAccountData() {
+            const uid = user.uid;
+            let place = null;
+            try { place = JSON.parse(localStorage.getItem(PLACE_KEY)); } catch (e) { /* neu laden */ }
+            if (place?.uid === uid && place.ownId && place.currentId) {
+                ownId = place.ownId;
+                listen(place.currentId);
+            }
+            let profile;
+            try {
+                profile = await getDoc(doc(db, 'users', uid));
+            } catch (e) {
+                if (currentId && e.code !== 'permission-denied') return; // ohne Internet reicht der gespeicherte Stand
+                throw e;
+            }
+            if (user?.uid !== uid) return;
+            if (profile.exists()) {
+                ownId = profile.data().ownCollectionId;
+                if (profile.data().collectionId !== currentId) listen(profile.data().collectionId);
+            } else {
+                if (profile.metadata.fromCache) throw new Error('offline');
+                await createFirstCollection();
+            }
+            rememberPlace();
+        }
+
+        async function createFirstCollection() {
+            const ref = doc(collection(db, 'collections'));
+            const batch = writeBatch(db);
+            batch.set(ref, { ownerId: user.uid, members: [user.uid], names: { [user.uid]: pendingName || displayName() }, inviteRound: 0, createdAt: Date.now() });
+            batch.set(doc(db, 'users', user.uid), { ownCollectionId: ref.id, collectionId: ref.id, createdAt: Date.now() });
+            await batch.commit();
+            ownId = ref.id;
+            listen(ref.id);
+        }
+
+        function stop() {
+            stopListening.forEach(f => f());
+            stopListening = [];
+            cloud.ready = false;
+            currentId = null;
+            family = null;
+            recipes = [];
+            shoppingList = [];
+        }
+
+        function listen(id) {
+            stop();
+            currentId = id;
+            const failed = e => {
+                if (currentId !== id) return;
+                console.error('Sammlung:', e);
+                if (e.code === 'permission-denied' && ownId && id !== ownId) { returnToOwn(); return; }
+                showAuthScreen('', false);
+                showStatus('auth-status', 'Auf diese Sammlung kann nicht zugegriffen werden. Bitte die Seite neu laden.', true);
+            };
+            stopListening = [
+                onSnapshot(recipesOf(id), snapshot => {
+                    if (currentId !== id) return;
+                    recipes = snapshot.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    cloud.ready = true;
+                    el('auth-screen').classList.add('hidden');
+                    showRecipes();
+                    offerOldRecipes();
+                }, failed),
+                onSnapshot(doc(db, 'collections', id, 'data', 'shopping'), snapshot => {
+                    if (currentId !== id) return;
+                    shoppingList = snapshot.data()?.items || [];
+                    renderShoppingList();
+                    updateShoppingBadge();
+                }, failed),
+                onSnapshot(doc(db, 'collections', id), snapshot => {
+                    if (currentId !== id || !snapshot.exists()) return;
+                    family = snapshot.data();
+                    renderFamily();
+                }, failed)
+            ];
+        }
+
+        function showRecipes() {
+            renderRecipes();
+            renderFavorites();
+            if (activeView !== 'detail' || !currentRecipeDetail) return;
+            const fresh = recipes.find(r => r.id === currentRecipeDetail.id);
+            if (!fresh) switchView('recipes');
+            else if (JSON.stringify(clean(fresh)) !== shownDetail) { shownDetail = JSON.stringify(clean(fresh)); loadRecipeDetail(fresh.id); }
+        }
+        let shownDetail = '';
+
+        // Wurde man aus der gemeinsamen Sammlung entfernt, geht es mit der eigenen weiter
+        async function returnToOwn() {
+            listen(ownId);
+            rememberPlace();
+            showToast('Du bist wieder in deiner eigenen Sammlung.');
+            await setDoc(doc(db, 'users', user.uid), { collectionId: ownId }, { merge: true }).catch(e => console.error(e));
+        }
+
+        // ---------- Speichern ----------
+        const saveFailed = e => {
+            console.error('Speichern:', e);
+            showToast('Speichern hat nicht geklappt. Bitte die Seite neu laden.');
+        };
+        cloud.saveRecipe = recipe => {
+            const { id, ...data } = clean(recipe);
+            setDoc(doc(recipesOf(currentId), id), data).catch(saveFailed);
+        };
+        cloud.deleteRecipe = id => { deleteDoc(doc(recipesOf(currentId), id)).catch(saveFailed); };
+        cloud.saveShopping = items => {
+            if (cloud.ready) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), { items: clean(items) }).catch(saveFailed);
+        };
+
+        // ---------- Rezepte aus der bisherigen Version ----------
+        const OLD_DONE = 'gourmetchef_uebernommen';
+        function oldData(key) {
+            try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+        }
+        function oldRecipes() {
+            try { if (localStorage.getItem(OLD_DONE)) return []; } catch (e) { return []; }
+            return oldData('gourmetchef_recipes').filter(r => r && r.id && r.title && !recipes.some(x => x.id === String(r.id)));
+        }
+        function offerOldRecipes() {
+            const n = oldRecipes().length;
+            el('import-hint').classList.toggle('hidden', !n);
+            el('import-text').textContent = `Auf diesem Gerät ${n === 1 ? 'ist 1 Rezept' : `sind ${n} Rezepte`} aus der bisherigen Version gespeichert.`;
+        }
+        cloud.skipOld = () => {
+            if (!confirm('Die bisherigen Rezepte wirklich nicht übernehmen?')) return;
+            localStorage.setItem(OLD_DONE, 'nein');
+            offerOldRecipes();
+        };
+        cloud.importOld = async () => {
+            if (!navigator.onLine) { showToast('Zum Übernehmen brauchst du Internet.'); return; }
+            const old = oldRecipes().slice(0, 450);
+            const button = el('import-button');
+            button.disabled = true;
+            try {
+                const batch = writeBatch(db);
+                const now = Date.now();
+                old.forEach((r, i) => {
+                    const { id, ...data } = clean(r);
+                    batch.set(doc(recipesOf(currentId), String(id).replace(/[^\w-]/g, '') || 'rec-' + (now + i)), {
+                        ...data,
+                        ingredients: Array.isArray(data.ingredients) ? data.ingredients : [],
+                        instructions: Array.isArray(data.instructions) ? data.instructions : [],
+                        createdAt: now - i // bisherige Reihenfolge behalten
+                    });
+                });
+                const oldShopping = oldData('gourmetchef_shopping');
+                if (!shoppingList.length && oldShopping.length) batch.set(doc(db, 'collections', currentId, 'data', 'shopping'), { items: clean(oldShopping) });
+                await batch.commit();
+                localStorage.setItem(OLD_DONE, 'ja');
+                offerOldRecipes();
+                showToast(`${old.length} ${old.length === 1 ? 'Rezept' : 'Rezepte'} übernommen 🎉`);
+            } catch (e) { saveFailed(e); }
+            button.disabled = false;
+        };
+
+        // ---------- Familie ----------
+        function renderFamily() {
+            if (!user || !family) return;
+            el('account-user').textContent = user.displayName ? `${user.displayName} (${user.email})` : user.email;
+            const isOwner = family.ownerId === user.uid;
+            el('account-members').innerHTML = family.members.map((id, i) => `
+                <div class="flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold">
+                    <span class="break-words min-w-0">${esc(family.names?.[id] || 'Mitglied')}${id === user.uid ? ' (du)' : ''}${id === family.ownerId ? ' · Besitzer' : ''}</span>
+                    ${isOwner && id !== user.uid ? `<button type="button" onclick="cloud.removeMember(${i})" class="text-xs font-bold text-rose-600">Entfernen</button>` : ''}
+                </div>`).join('');
+            el('account-leave').classList.toggle('hidden', isOwner);
+        }
+
+        async function familyAction(buttonId, action) {
+            if (!navigator.onLine) { showStatus('account-status', 'Dafür brauchst du Internet.', true); return; }
+            const button = buttonId && el(buttonId);
+            if (button) button.disabled = true;
+            showStatus('account-status', '');
+            try { await action(); } catch (e) {
+                console.error('Familie:', e);
+                showStatus('account-status', e.friendly ? e.message : 'Das hat nicht geklappt. Bitte noch einmal versuchen.', true);
+            }
+            if (button) button.disabled = false;
+        }
+
+        cloud.createInvite = () => familyAction('account-invite', async () => {
+            const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // ohne leicht verwechselbare Zeichen
+            let code = '';
+            while (code.length < 10) {
+                const n = crypto.getRandomValues(new Uint8Array(1))[0];
+                if (n < 248) code += letters[n % 31];
+            }
+            await setDoc(doc(db, 'invites', code), {
+                collectionId: currentId, createdBy: user.uid, round: family.inviteRound,
+                expiresAt: Timestamp.fromMillis(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            });
+            el('account-code').textContent = code.slice(0, 5) + '-' + code.slice(5);
+            el('account-code').classList.remove('hidden');
+        });
+
+        cloud.joinFamily = () => familyAction('account-join', async () => {
+            const code = el('account-join-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (code.length !== 10) throw aiError('Der Code hat 10 Zeichen. Bitte noch einmal prüfen.');
+            const invite = await getDoc(doc(db, 'invites', code));
+            if (!invite.exists() || invite.data().expiresAt.toMillis() < Date.now()) throw aiError('Dieser Code ist ungültig oder abgelaufen.');
+            const target = invite.data().collectionId;
+            if (target === currentId) throw aiError('Du nutzt diese Sammlung schon.');
+            if (currentId !== ownId) throw aiError('Bitte verlasse zuerst die jetzige gemeinsame Sammlung.');
+            if (!confirm('Der gemeinsamen Sammlung beitreten? Deine eigenen Rezepte bleiben gespeichert und sind wieder da, sobald du sie verlässt.')) return;
+            const batch = writeBatch(db);
+            batch.update(doc(db, 'collections', target), { members: arrayUnion(user.uid), [`names.${user.uid}`]: displayName(), joinCode: code });
+            batch.update(doc(db, 'users', user.uid), { collectionId: target });
+            await batch.commit().catch(e => { throw e.code === 'permission-denied' ? aiError('Dieser Code gilt nicht mehr, oder die Sammlung hat schon 10 Mitglieder.') : e; });
+            listen(target);
+            rememberPlace();
+            el('account-join-code').value = '';
+            showStatus('account-status', 'Willkommen in der gemeinsamen Sammlung!');
+        });
+
+        cloud.leaveFamily = () => familyAction('account-leave', async () => {
+            if (!confirm('Gemeinsame Sammlung verlassen? Du siehst danach wieder deine eigenen Rezepte.')) return;
+            const batch = writeBatch(db);
+            batch.update(doc(db, 'collections', currentId), { members: arrayRemove(user.uid), [`names.${user.uid}`]: deleteField() });
+            batch.update(doc(db, 'users', user.uid), { collectionId: ownId });
+            const target = ownId;
+            const left = currentId;
+            stop(); // sonst melden die Beobachter beim Verlassen einen Fehler
+            try { await batch.commit(); } catch (e) { listen(left); throw e; }
+            listen(target);
+            rememberPlace();
+            showStatus('account-status', 'Du bist wieder in deiner eigenen Sammlung.');
+        });
+
+        cloud.removeMember = index => familyAction(null, async () => {
+            const id = family.members[index];
+            if (!confirm(`${family.names?.[id] || 'Mitglied'} aus der Sammlung entfernen? Alte Einladungscodes werden dabei ungültig.`)) return;
+            const batch = writeBatch(db);
+            // Neue Runde: bisherige Einladungscodes gelten nicht mehr
+            batch.update(doc(db, 'collections', currentId), { members: arrayRemove(id), [`names.${id}`]: deleteField(), inviteRound: increment(1) });
+            await batch.commit();
+        });
     </script>
 </body>
 </html>
