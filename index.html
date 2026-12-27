@@ -417,7 +417,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 28</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 29</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -819,13 +819,27 @@
         </div>
     </div>
 
+    <!-- BACKUP EINSPIELEN -->
+    <div id="backup-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-labelledby="backup-title" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
+            <h3 id="backup-title" class="font-extrabold text-lg">Backup einspielen</h3>
+            <p id="backup-summary" class="text-sm font-semibold"></p>
+            <p class="text-sm">Fehlende Rezepte werden ergänzt. Es wird nichts gelöscht.</p>
+            <label id="backup-stock-box" class="flex items-start gap-3 text-sm font-semibold"><input type="checkbox" id="backup-stock" class="h-5 w-5 flex-shrink-0"> <span id="backup-stock-label"></span></label>
+            <label id="backup-overwrite-box" class="flex items-start gap-3 text-sm font-semibold"><input type="checkbox" id="backup-overwrite" class="h-5 w-5 flex-shrink-0"> Vorhandene Rezepte auf den Stand des Backups zurücksetzen</label>
+            <p id="backup-status" role="status" class="hidden text-sm font-semibold"></p>
+            <button type="button" id="backup-run" onclick="restoreBackup()" class="w-full px-4 py-3 rounded-xl bg-cooking text-white text-sm font-bold disabled:opacity-50">Einspielen</button>
+            <button type="button" onclick="closeBackup()" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">Abbrechen</button>
+        </div>
+    </div>
+
     <!-- KONTO LÖSCHEN -->
     <div id="delete-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <form onsubmit="event.preventDefault(); cloud.deleteAccount()" class="bg-white rounded-3xl max-w-sm w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-4">
             <h3 class="font-extrabold text-lg">Konto endgültig löschen?</h3>
             <div class="text-sm space-y-2">
                 <p>Gelöscht werden dein Zugang, deine eigene Sammlung mit allen Rezepten, Einkaufsliste, Vorratskammer, verschickte Rezepte und eine Premium-Laufzeit. <strong>Das lässt sich nicht rückgängig machen.</strong></p>
-                <p>Möchtest du Rezepte behalten, speichere sie vorher als Kochbuch.</p>
+                <p>Möchtest du deine Rezepte behalten, speichere vorher unter „Konto und Familie“ ein Backup.</p>
             </div>
             <p id="delete-family" class="hidden p-3 rounded-xl bg-rose-50 text-rose-700 text-sm font-semibold"></p>
             <label id="delete-password-box" class="hidden block text-sm font-bold">Dein Passwort zur Bestätigung<input type="password" id="delete-password" autocomplete="current-password" class="mt-1 w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold"></label>
@@ -894,6 +908,16 @@
                     <input type="text" id="account-join-code" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold uppercase">
                     <button type="button" id="account-join" onclick="cloud.joinFamily()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold disabled:opacity-60">Beitreten</button>
                 </div>
+            </div>
+            <div class="space-y-2">
+                <h4 class="font-extrabold text-sm">Backup</h4>
+                <p class="text-xs font-medium text-slateMuted">Speichert alle Rezepte, Einkaufsliste und Vorratskammer als Datei auf Handy, Tablet oder PC.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="saveBackup()" class="px-4 py-2 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-download mr-1.5"></i>Backup speichern</button>
+                    <button type="button" onclick="bEl('file').click()" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold"><i class="fa-solid fa-upload mr-1.5"></i>Backup einspielen</button>
+                </div>
+                <input type="file" id="backup-file" accept="application/json,.json" class="hidden" aria-label="Backup-Datei auswählen" onchange="openBackup(this)">
+                <p id="backup-last" class="text-xs font-medium text-slateMuted"></p>
             </div>
             <div class="space-y-2">
                 <h4 class="font-extrabold text-sm">Beispielrezepte</h4>
@@ -1703,6 +1727,7 @@
             document.getElementById('account-code').classList.add('hidden');
             document.getElementById('account-join-code').value = '';
             renderSamples();
+            renderBackupDate();
             document.getElementById('account-modal').classList.remove('hidden');
         }
         function closeAccount() { document.getElementById('account-modal').classList.add('hidden'); }
@@ -4167,6 +4192,145 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 showToast(trial ? `${recipeCount(chosen.length)} ${one ? 'liegt' : 'liegen'} unter „Zum Probieren“` : one ? `„${chosen[0].title}“ übernommen 🎉` : `${chosen.length} Rezepte übernommen 🎉`);
             });
         }
+
+        // ---------- Backup ----------
+        const BACKUP_DATE = 'gourmetchef_letztes_backup';
+        let backup = null; // geprüfter Inhalt der gewählten Datei
+        const withRecipes = n => n === 1 ? '1 Rezept' : `${n} Rezepten`;
+        const bEl = id => document.getElementById('backup-' + id);
+        const germanDate = value => { const d = new Date(value); return isNaN(d) ? '' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+        function renderBackupDate() {
+            let last = '';
+            try { last = germanDate(Number(localStorage.getItem(BACKUP_DATE)) || NaN); } catch (e) { /* unbekannt */ }
+            bEl('last').textContent = last ? `Letztes Backup auf diesem Gerät: ${last}` : 'Auf diesem Gerät hast du noch kein Backup gespeichert.';
+        }
+
+        async function saveBackup() {
+            if (!canEditRecipes()) return;
+            if (!recipes.length && !larder.length && !shoppingList.length) { showToast('Es gibt noch nichts zu sichern.'); return; }
+            const byId = list => Object.fromEntries(list.map(({ id, ...x }) => [id, x]));
+            const now = new Date(), two = n => String(n).padStart(2, '0');
+            const name = `GourmetChef-Backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.json`;
+            const text = JSON.stringify({ app: 'GourmetChef', format: 1, savedAt: now.toISOString(), recipes, shopping: shoppingList, pantry: byId(larder), plans: byId(plans) }, null, 1);
+            const file = new File([text], name, { type: 'application/json' });
+            const done = message => {
+                try { localStorage.setItem(BACKUP_DATE, now.getTime()); } catch (e) { /* nicht schlimm */ }
+                renderBackupDate();
+                showToast(message);
+            };
+            // iPhone und iPad speichern über das Teilen-Menü („In Dateien sichern“), alle anderen als Download
+            if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+                try { await navigator.share({ files: [file] }); done(`Backup mit ${withRecipes(recipes.length)} weitergegeben`); return; }
+                catch (e) { if (e.name === 'AbortError') return; console.error('Teilen:', e); }
+            }
+            const link = document.createElement('a'), url = URL.createObjectURL(file);
+            link.href = url;
+            link.download = name;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+            done(`${recipeCount(recipes.length)} gesichert, siehe Ordner „Downloads“`);
+        }
+
+        // Eine Datei kann beschädigt oder verändert sein: nur bekannte Felder in erwarteter Form übernehmen
+        function parseBackup(text) {
+            let data;
+            try { data = JSON.parse(text); } catch (e) { throw aiError('Diese Datei ist kein lesbares Backup.'); }
+            if (data?.app !== 'GourmetChef' || !Array.isArray(data.recipes)) throw aiError('Diese Datei ist kein Backup aus GourmetChef.');
+            if (!(data.format <= 1)) throw aiError('Dieses Backup stammt aus einer neueren Version. Bitte zuerst die App neu laden.');
+            const id = v => String(v ?? '').replace(/[^\w-]/g, '').slice(0, 100);
+            const word = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+            const entries = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v) : [];
+            const amount = x => ({ n: typeof x.n === 'number' && x.n >= 0 && isFinite(x.n) ? x.n : null, unit: word(x.unit, 20) });
+            const product = x => ({ name: word(x.name, 60), ...amount(x), group: LARDER_GROUPS.includes(x.group) ? x.group : guessGroup(word(x.name, 60)) });
+            const seen = new Set();
+            const list = data.recipes.slice(0, 5000).filter(r => r && typeof r === 'object').map((r, i) => {
+                const recipe = { ...cleanRecipe(r), id: id(r.id) || `rec-b${Date.now()}-${i}`, createdAt: Number(r.createdAt) || Date.now() - i, isFavorite: r.isFavorite === true, free: freeOf(r) };
+                if (r.subcategory) recipe.subcategory = word(r.subcategory, 40); // auch ältere Unterkategorien behalten
+                if (r.trial === true) recipe.trial = true;
+                return recipe;
+            }).filter(r => r.title && !seen.has(r.id) && seen.add(r.id));
+            return {
+                savedAt: data.savedAt, recipes: list,
+                shopping: (Array.isArray(data.shopping) ? data.shopping : []).slice(0, 1000).filter(x => x && x.text).map(x => ({
+                    id: id(x.id) || 'shop-b' + Math.random().toString(36).slice(2, 9), text: word(x.text, 300), checked: x.checked === true,
+                    ...(x.from ? { from: word(x.from, 200) } : {}), ...(x.plan ? { plan: id(x.plan) } : {})
+                })),
+                pantry: Object.fromEntries(entries(data.pantry).slice(0, 2000).filter(([k, x]) => id(k) && x && word(x.name, 60)).map(([k, x]) => [id(k), { ...product(x), at: Number(x.at) || 0 }])),
+                plans: Object.fromEntries(entries(data.plans).slice(0, 200).filter(([k, x]) => id(k) && x && x.title).map(([k, x]) => [id(k), {
+                    title: word(x.title, 200), at: Number(x.at) || 0, used: (Array.isArray(x.used) ? x.used : []).slice(0, 200).filter(u => u && u.name).map(product)
+                }]))
+            };
+        }
+
+        // Schon da ist ein Rezept mit gleicher Kennung oder mit gleichem Titel und gleichen Zutaten
+        const existingRecipe = r => recipes.find(x => x.id === r.id) || recipes.find(x => x.title === r.title && ingredientsKey(x) === ingredientsKey(r));
+
+        async function openBackup(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file || !canEditRecipes()) return;
+            try {
+                if (file.size > 30e6) throw aiError('Diese Datei ist zu groß für ein Backup.');
+                backup = parseBackup(await file.text());
+            } catch (e) {
+                console.error('Backup:', e);
+                showStatus('account-status', e.friendly ? e.message : 'Diese Datei lässt sich nicht öffnen.', true);
+                document.getElementById('account-status').scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            const missing = backup.recipes.filter(r => !existingRecipe(r)).length, known = backup.recipes.length - missing;
+            const goods = Object.keys(backup.pantry).length, date = germanDate(backup.savedAt);
+            bEl('summary').textContent = `Backup${date ? ' vom ' + date : ''} mit ${withRecipes(backup.recipes.length)}. Davon ${missing === 1 ? 'fehlt 1' : `fehlen ${missing}`} in deiner Sammlung${known ? `, ${known} ${known === 1 ? 'ist' : 'sind'} schon da` : ''}.`;
+            bEl('overwrite-box').classList.toggle('hidden', !known);
+            bEl('overwrite').checked = false;
+            bEl('stock-box').classList.toggle('hidden', !goods && !backup.shopping.length);
+            bEl('stock').checked = !larder.length && !shoppingList.length;
+            bEl('stock-label').textContent = `Auch Vorratskammer (${larderCount(goods)}) und Einkaufsliste (${backup.shopping.length}) ergänzen`;
+            showStatus('backup-status', '');
+            bEl('run').disabled = false;
+            closeAccount();
+            bEl('modal').classList.remove('hidden');
+        }
+        function closeBackup() { backup = null; bEl('modal').classList.add('hidden'); }
+
+        async function restoreBackup() {
+            if (!backup || !canEditRecipes()) return;
+            if (!navigator.onLine) { showStatus('backup-status', 'Zum Einspielen brauchst du Internet.', true); return; }
+            const overwrite = bEl('overwrite').checked;
+            if (overwrite && !confirm('Vorhandene Rezepte mit dem älteren Stand aus dem Backup überschreiben? Spätere Änderungen daran gehen verloren.')) return;
+            const list = [];
+            backup.recipes.forEach(r => {
+                const known = existingRecipe(r);
+                if (!known) list.push(r);
+                else if (overwrite) list.push({ ...r, id: known.id });
+            });
+            const stock = {};
+            if (bEl('stock').checked && !bEl('stock-box').classList.contains('hidden')) {
+                // Nur ergänzen: Was gerade im Vorrat steht, stimmt eher als das Backup
+                stock.pantry = Object.fromEntries(Object.entries(backup.pantry).filter(([id, x]) => !larder.some(y => y.id === id || y.name.toLowerCase() === x.name.toLowerCase())));
+                stock.plans = Object.fromEntries(Object.entries(backup.plans).filter(([id]) => !plans.some(p => p.id === id)));
+                const fresh = backup.shopping.filter(x => !shoppingList.some(y => y.id === x.id || y.text === x.text));
+                if (fresh.length) stock.items = [...shoppingList, ...fresh];
+            }
+            bEl('run').disabled = true;
+            showStatus('backup-status', 'Backup wird eingespielt …');
+            try {
+                await window.cloud.saveRecipes(list);
+                saveStock(stock);
+                closeBackup();
+                showTrial = false;
+                switchView('recipes');
+                showToast(list.length ? `${recipeCount(list.length)} eingespielt 🎉` : 'Alle Rezepte waren schon da');
+            } catch (e) {
+                console.error('Einspielen:', e);
+                bEl('run').disabled = false;
+                showStatus('backup-status', 'Das Einspielen wurde unterbrochen. Bitte noch einmal versuchen, schon übernommene Rezepte werden nicht doppelt angelegt.', true);
+            }
+        }
+
     </script>
 
     <!-- KOCHBUCH -->
@@ -4698,6 +4862,15 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         cloud.saveRecipe = recipe => {
             const { id, ...data } = clean(recipe);
             setDoc(doc(recipesOf(currentId), id), data).catch(saveFailed);
+        };
+        // Viele Rezepte auf einmal, wartet auf die Bestätigung der Datenbank
+        cloud.saveRecipes = async list => {
+            const target = currentId;
+            for (let i = 0; i < list.length; i += 400) {
+                const batch = writeBatch(db);
+                list.slice(i, i + 400).forEach(r => { const { id, ...data } = clean(r); batch.set(doc(recipesOf(target), id), data); });
+                await batch.commit();
+            }
         };
         cloud.deleteRecipe = id => { deleteDoc(doc(recipesOf(currentId), id)).catch(saveFailed); };
         cloud.saveShopping = items => {
