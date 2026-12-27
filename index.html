@@ -288,7 +288,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> Rezept mit KI erstellen <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 5</span>
                     </div>
                     <div class="flex bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="flex-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link</button>
@@ -799,6 +799,22 @@
         let aiMode = 'link';
         let aiRunId = 0;
         let aiSetup = null;
+        let appCheckAnswer = '';
+
+        // Merkt sich die genaue Ablehnung von App Check, die das Firebase-Paket sonst verschluckt
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+            const response = await originalFetch(...args);
+            const url = String(args[0]?.url || args[0]);
+            if (url.startsWith('https://content-firebaseappcheck.googleapis.com/') && !response.ok) {
+                try {
+                    const body = (await response.clone().json()).error || {};
+                    const reason = (body.details || []).map(d => d.reason).filter(Boolean).join(', ');
+                    appCheckAnswer = `${response.status} ${body.message || ''} ${reason}`.trim();
+                } catch (e) { appCheckAnswer = String(response.status); }
+            }
+            return response;
+        };
 
         function aiEl(id) { return document.getElementById('ai-' + id); }
 
@@ -854,15 +870,21 @@
                         import(`${AI_SDK}/firebase-ai.js`)
                     ]);
                     const app = appSdk.getApps()[0] || appSdk.initializeApp(window.gourmetFirebaseConfig);
-                    checkSdk.initializeAppCheck(app, {
+                    const appCheck = checkSdk.initializeAppCheck(app, {
                         provider: new checkSdk.ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
                         isTokenAutoRefreshEnabled: true
                     });
-                    return { sdk: aiSdk, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
+                    return { checkSdk, appCheck, sdk: aiSdk, ai: aiSdk.getAI(app, { backend: new aiSdk.GoogleAIBackend() }) };
                 })();
                 aiSetup.catch(() => { aiSetup = null; });
             }
-            const { sdk, ai } = await aiSetup;
+            const { checkSdk, appCheck, sdk, ai } = await aiSetup;
+            try {
+                await checkSdk.getToken(appCheck);
+            } catch (e) {
+                console.error('App-Check-Fehler:', appCheckAnswer, e);
+                throw new Error(`App Check: ${appCheckAnswer || 'keine Antwort'} | ${e.message}`);
+            }
             let firstError = null;
             for (const name of AI_MODELS) {
                 const options = { model: name };
@@ -891,11 +913,11 @@
             let text;
             if (/api-not-enabled|SERVICE_DISABLED|to be enabled/i.test(info + e.code)) text = 'Die KI-Schnittstelle ist in Firebase noch nicht aktiv. Nach dem Aktivieren kann das einige Minuten dauern.';
             else if (status === 429) text = 'Das KI-Limit ist gerade erreicht. Bitte später noch einmal versuchen.';
-            else if (status === 401 || status === 403 || /app-?\s?check|recaptcha/i.test(info)) text = 'Firebase hat die Anfrage abgelehnt. Bitte App Check in der Firebase-Konsole prüfen.';
+            else if (status === 401 || status === 403 || /app-?\s?check|recaptcha/i.test(info)) text = 'Firebase hat die Anfrage abgelehnt. Bitte die Seite neu laden und noch einmal versuchen.';
             else if (status === 404) text = 'Das KI-Modell wurde nicht gefunden.';
             else if (status >= 500) text = 'Die KI ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.';
             else text = 'Die KI-Anfrage ist fehlgeschlagen.';
-            const detail = info.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 260);
+            const detail = info.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);
             return `${text} (Technische Angabe: ${detail})`;
         }
 
