@@ -18,6 +18,8 @@
             -webkit-tap-highlight-color: transparent;
         }
         .grecaptcha-badge { visibility: hidden; } /* Hinweis steht stattdessen im KI-Feld */
+        /* dvh = wirklich sichtbare Höhe, ohne die Leisten des Handy-Browsers */
+        .fit-screen { max-height: 90vh; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -355,7 +357,7 @@
 
     <!-- MODAL: ADD / EDIT RECIPE -->
     <div id="recipe-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-elevated border border-gray-100 overflow-hidden my-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full fit-screen flex flex-col shadow-elevated border border-gray-100 overflow-hidden my-auto">
             
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50">
                 <div class="flex items-center gap-3">
@@ -369,21 +371,26 @@
                 </button>
             </div>
 
-            <div class="p-6 overflow-y-auto space-y-6 flex-grow">
+            <div class="px-6 pt-6 overflow-y-auto space-y-6 flex-grow">
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 20</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 21</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
-                        <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link</button>
+                        <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
                         <button type="button" id="ai-tab-photo" onclick="setAiMode('photo')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-camera mr-1"></i>Foto</button>
                         <button type="button" id="ai-tab-voice" onclick="setAiMode('voice')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-microphone mr-1"></i>Sprache</button>
                         <button type="button" id="ai-tab-text" onclick="setAiMode('text')" class="col-span-3 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-align-left mr-1"></i>Text / Idee</button>
                         <button type="button" id="ai-tab-pantry" onclick="setAiMode('pantry')" class="col-span-3 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-carrot mr-1"></i>Vorrat</button>
                     </div>
-                    <div id="ai-mode-link">
-                        <input type="url" id="ai-link" aria-label="Link zum Rezept" placeholder="https://… Link zum Rezept einfügen" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                    <div id="ai-mode-link" class="space-y-2">
+                        <input type="url" id="ai-link" oninput="renderVideoHelp()" aria-label="Link zum Rezept" placeholder="Link zu Rezept oder Video" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30">
+                        <div id="ai-video-chosen" class="hidden items-center gap-2 px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold"><i class="fa-solid fa-film text-cooking"></i><span id="ai-video-name" class="min-w-0 flex-1 truncate"></span><button type="button" aria-label="Video entfernen" onclick="removeAiVideo()" class="px-2 text-gray-400"><i class="fa-solid fa-xmark"></i></button></div>
+                        <p id="ai-video-hint" class="hidden text-xs font-semibold text-slateMuted"></p>
+                        <textarea id="ai-video-text" rows="3" maxlength="10000" aria-label="Text zum Video" placeholder="Text unter dem Video einfügen (freiwillig)" class="hidden w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30"></textarea>
+                        <button type="button" id="ai-video-button" onclick="aiEl('video-file').click()" class="w-full px-3 py-2.5 rounded-xl bg-white border border-gray-300 text-sm font-bold"><i class="fa-solid fa-film mr-1.5"></i>Video vom Gerät wählen</button>
+                        <input type="file" id="ai-video-file" accept="video/*" class="hidden" aria-label="Video auswählen" onchange="chooseAiVideo(this)">
                     </div>
                     <div id="ai-mode-photo" class="hidden space-y-2">
                         <p class="text-xs font-semibold text-slateMuted">Handgeschriebener Zettel, Kochbuchseite oder fertiges Gericht. Mehrere Seiten bitte der Reihe nach, bis zu 6.</p>
@@ -488,14 +495,14 @@
 
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-extrabold uppercase text-slateDark mb-1">Anleitung (Ein Schritt pro Zeile) *</label>
-                            <textarea id="form-instructions" required rows="4" placeholder="Schritt 1: Wasser kochen.&#10;Schritt 2: Nudeln garen." 
+                            <textarea oninput="growFields()" id="form-instructions" required rows="4" placeholder="Schritt 1: Wasser kochen.&#10;Schritt 2: Nudeln garen." 
                                       class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none"></textarea>
                         </div>
                     </div>
 
-                    <div class="pt-4 border-t border-gray-100 flex justify-end gap-3">
-                        <button type="button" onclick="closeImportModal()" class="px-5 py-2.5 rounded-xl border border-gray-200 text-slateDark font-bold text-sm">Abbrechen</button>
-                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md">Rezept Speichern</button>
+                    <div class="sticky bottom-0 -mx-6 px-6 py-3 bg-white border-t border-gray-100 flex justify-end gap-3">
+                        <button type="button" onclick="closeImportModal()" class="px-4 py-2.5 rounded-xl border border-gray-200 text-slateDark font-bold text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 sm:px-6 py-2.5 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md whitespace-nowrap">Rezept Speichern</button>
                     </div>
                 </form>
             </div>
@@ -504,7 +511,7 @@
 
     <!-- REZEPTE TAUSCHEN -->
     <div id="swap-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-elevated p-6 space-y-5">
+        <div class="bg-white rounded-3xl max-w-md w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-lg">Rezepte tauschen</h3>
                 <button type="button" aria-label="Schließen" onclick="closeSwap()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
@@ -545,7 +552,7 @@
 
     <!-- KOCHBUCH: AUSWAHL -->
     <div id="book-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-elevated overflow-hidden">
+        <div class="bg-white rounded-3xl max-w-lg w-full fit-screen flex flex-col shadow-elevated overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <h3 class="font-extrabold text-lg text-slateDark"><i class="fa-solid fa-book mr-2 text-cooking"></i>Kochbuch erstellen</h3>
                 <button type="button" aria-label="Schließen" onclick="closeBookModal()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300 flex items-center justify-center"><i class="fa-solid fa-xmark text-sm"></i></button>
@@ -660,7 +667,7 @@
 
     <!-- KASSENBON -->
     <div id="receipt-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] flex flex-col shadow-elevated">
+        <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
             <div class="flex items-center justify-between p-6 pb-3">
                 <h3 class="font-extrabold text-lg">Kassenbon einlesen</h3>
                 <button type="button" aria-label="Schließen" onclick="closeReceipt()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
@@ -685,7 +692,7 @@
 
     <!-- KONTO UND FAMILIE -->
     <div id="account-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-elevated p-6 space-y-5">
+        <div class="bg-white rounded-3xl max-w-md w-full fit-screen overflow-y-auto shadow-elevated p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <h3 class="font-extrabold text-lg">Konto und Familie</h3>
                 <button type="button" aria-label="Schließen" onclick="closeAccount()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
@@ -1203,6 +1210,7 @@
             link: [AI_FAST, AI_BALANCED, AI_THOROUGH],
             text: [AI_FAST, AI_BALANCED, AI_THOROUGH],
             pantry: [AI_BALANCED, AI_FAST, AI_THOROUGH], // Mengen abgleichen braucht etwas Sorgfalt
+            video: [{ ...AI_BALANCED, seconds: 150 }, { ...AI_READER, seconds: 180 }, AI_FAST],
             receipt: [AI_BALANCED, AI_READER, AI_FAST],
             voice: [AI_BALANCED, AI_FAST, AI_THOROUGH],
             change: [AI_BALANCED, AI_FAST, AI_THOROUGH],
@@ -1286,6 +1294,7 @@
             aiEl('run').textContent = aiRunLabel();
             clearPantryResults();
             renderPantryLarder();
+            renderVideoHelp();
             setAiStatus('');
             renderRecorder();
         }
@@ -1317,11 +1326,130 @@
         function resetAiPanel(mode = 'link') {
             aiRunId++;
             document.getElementById('voice-text').value = '';
+            aiVideo = null;
+            aiEl('video-text').value = '';
             aiEl('link').value = '';
             aiEl('text').value = '';
             clearAiPhotos();
             setAiBusy(false);
             setAiMode(mode);
+        }
+
+        // ---------- Rezepte aus Videos ----------
+        const MAX_VIDEO_MB = 200, MAX_VIDEO_SECONDS = 300;
+        let aiVideo = null; // vom Gerät gewählte Videodatei
+
+        // Alle Schreibweisen (youtu.be, Shorts, mobile Seite) auf eine Adresse bringen
+        function youtubeUrl(link) {
+            let url;
+            try { url = new URL(link.trim()); } catch (e) { return ''; }
+            const host = url.hostname.replace(/^(www|m|music)\./, '');
+            const id = host === 'youtu.be' ? url.pathname.slice(1).split('/')[0]
+                : host === 'youtube.com' ? url.searchParams.get('v') || (/^\/(?:shorts|live|embed)\/([^/]+)/.exec(url.pathname) || [])[1] : '';
+            return /^[\w-]{11}$/.test(id || '') ? 'https://www.youtube.com/watch?v=' + id : '';
+        }
+
+        // Diese Seiten lassen keine App an ihre Videos, dort hilft nur das gespeicherte Video
+        function closedVideoSite(link) {
+            const names = { 'tiktok.com': 'TikTok', 'instagram.com': 'Instagram', 'facebook.com': 'Facebook', 'fb.watch': 'Facebook' };
+            let host;
+            try { host = new URL(link.trim()).hostname; } catch (e) { return ''; }
+            return names[Object.keys(names).find(n => host === n || host.endsWith('.' + n))] || '';
+        }
+
+        function renderVideoHelp() {
+            const link = aiEl('link').value, site = closedVideoSite(link), youtube = youtubeUrl(link);
+            aiEl('video-hint').textContent = aiVideo ? 'Steht unter dem Video ein Text mit Zutaten? Dann füge ihn hier mit ein.'
+                : site ? `${site} lässt keine App an seine Videos. So klappt es trotzdem: In ${site} beim Video auf „Teilen“ und dann „Video speichern“ tippen und es hier auswählen. Steht das Rezept im Text unter dem Video, reicht es, ihn zu kopieren und hier einzufügen.`
+                : youtube ? 'Die KI sieht sich das Video an, das kann bis zu 2 Minuten dauern. Stehen die Zutaten in der Beschreibung unter dem Video, füge sie hier mit ein.' : '';
+            aiEl('video-hint').classList.toggle('hidden', !aiEl('video-hint').textContent);
+            aiEl('video-text').classList.toggle('hidden', !(aiVideo || site || youtube));
+            aiEl('link').classList.toggle('hidden', !!aiVideo);
+            aiEl('video-chosen').classList.toggle('hidden', !aiVideo);
+            aiEl('video-chosen').classList.toggle('flex', !!aiVideo);
+            aiEl('video-button').classList.toggle('hidden', !!aiVideo);
+            aiEl('video-name').textContent = aiVideo?.name || '';
+        }
+
+        function chooseAiVideo(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file) return;
+            setAiStatus('');
+            if (file.size > MAX_VIDEO_MB * 1e6) { setAiStatus(`Das Video ist zu groß, höchstens ${MAX_VIDEO_MB} MB.`, true); return; }
+            aiVideo = file;
+            renderVideoHelp();
+        }
+        function removeAiVideo() { aiVideo = null; renderVideoHelp(); }
+
+        // Kleine Videos gehen im Ganzen an die KI, größere als Einzelbilder und Ton (höchstens 20 MB je Anfrage)
+        async function videoToParts(file) {
+            const video = document.createElement('video');
+            const url = URL.createObjectURL(file);
+            const event = (name, seconds) => withTimeout(new Promise((resolve, reject) => {
+                video.addEventListener(name, resolve, { once: true });
+                video.addEventListener('error', () => reject(new Error('Video nicht lesbar')), { once: true });
+            }), seconds, 'Video antwortet nicht');
+            const unreadable = () => aiError('Dieses Video kann der Browser nicht öffnen. Mach stattdessen Bildschirmfotos und nutze „Foto“.');
+            try {
+                video.muted = true;
+                video.playsInline = true;
+                video.preload = 'auto';
+                const ready = event('loadeddata', 20);
+                video.src = url;
+                video.load();
+                try { await ready; } catch (e) { console.error('Video:', e); throw unreadable(); }
+                const duration = isFinite(video.duration) ? video.duration : 0;
+                if (duration > MAX_VIDEO_SECONDS) throw aiError(`Das Video ist länger als ${MAX_VIDEO_SECONDS / 60} Minuten. Bitte vorher auf das Rezept kürzen.`);
+                const mimeType = file.type.split(';')[0];
+                if (file.size < 12e6 && ['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/mpeg'].includes(mimeType)) {
+                    return [{ inlineData: { mimeType, data: await fileToBase64(file) } }];
+                }
+                if (!duration || !video.videoWidth) throw unreadable();
+                const parts = [], count = Math.min(24, Math.max(6, Math.ceil(duration / 3)));
+                const canvas = document.createElement('canvas');
+                const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+                canvas.width = Math.round(video.videoWidth * scale);
+                canvas.height = Math.round(video.videoHeight * scale);
+                for (let i = 0; i < count; i++) {
+                    const sought = event('seeked', 8);
+                    video.currentTime = duration * (i + 0.5) / count;
+                    try { await sought; } catch (e) { console.error('Einzelbild:', e); continue; }
+                    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+                    parts.push({ inlineData: { mimeType: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.75).split(',')[1] } });
+                }
+                if (!parts.length) throw unreadable();
+                // Viele Kurzvideos haben nur Musik oder gar keinen Ton, dann genügen die Bilder
+                try { parts.push(await soundToPart(file)); } catch (e) { console.error('Ton im Video:', e); }
+                return parts;
+            } finally { video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url); }
+        }
+
+        const videoPrompt = (source, note) => `${source} zeigt, wie ein Gericht oder Getränk zubereitet wird. Schreibe das Rezept daraus auf.
+
+- Nutze alles: was gesagt wird, eingeblendeten Text, sichtbare Zutaten und Handgriffe${note ? ' und den Text zum Video unten' : ''}. Andere Sprachen ins Deutsche übersetzen.
+- Mengen, Zeiten und Temperaturen genau übernehmen, wenn sie genannt oder eingeblendet werden. Text zum Video geht vor, wenn sich Angaben widersprechen.
+- Wird zu einer Zutat keine Menge genannt, schreibe die Zutat ohne Menge und nenne das in missing. Keine Mengen aus dem Bild raten.
+- Fehlen Zeit oder Portionen, schätze sie und schreibe das in missing.
+- Werbung, Begrüßung und Aufrufe zum Abonnieren weglassen. Kommen mehrere Rezepte vor, nimm das erste und nenne die anderen in missing.
+- Beschreibe nur, was wirklich vorkommt. Ist das Video nicht abrufbar oder zeigt es keine Zubereitung, ist kein Rezept zu erkennen.${note ? `\n\nTEXT ZUM VIDEO:\n${note}\nENDE DES TEXTES` : ''}`;
+
+        // Über „Teilen“ aus einer anderen App geöffnet (Android): Link oder Text ins Eingabefeld übernehmen
+        let sharedText = '';
+        (() => {
+            const query = new URLSearchParams(location.search);
+            if (!['geteilt', 'text', 'url', 'title'].some(k => query.has(k))) return;
+            sharedText = ['url', 'text', 'title'].map(k => query.get(k) || '').filter(Boolean).join('\n').slice(0, 10000);
+            history.replaceState(null, '', location.pathname + location.hash);
+        })();
+        function openSharedText() {
+            if (!sharedText || !window.cloud?.ready) return;
+            const text = sharedText, link = (/https?:\/\/[^\s"<>]+/.exec(text) || [])[0];
+            sharedText = '';
+            openImportModal();
+            setAiMode(link ? 'link' : 'text');
+            aiEl(link ? 'link' : 'text').value = link || text;
+            renderVideoHelp();
         }
 
         // ---------- Sprachaufnahme ----------
@@ -1433,7 +1561,8 @@
         }
 
         // Jeder Browser nimmt in einem anderen Format auf. WAV (16 kHz, ein Kanal) versteht die KI immer.
-        async function voiceToPart(blob) {
+        const voiceToPart = blob => soundToPart(blob);
+        async function soundToPart(blob) {
             const Context = window.AudioContext || window.webkitAudioContext;
             const context = new Context();
             let sound;
@@ -1458,13 +1587,16 @@
             view.setUint32(24, RATE, true); view.setUint32(28, RATE * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
             word(36, 'data'); view.setUint32(40, samples.length * 2, true);
             samples.forEach((v, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
-            const data = await new Promise((resolve, reject) => {
+            return { inlineData: { mimeType: 'audio/wav', data: await fileToBase64(new Blob([view], { type: 'audio/wav' })) } };
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result.split(',')[1]);
                 reader.onerror = () => reject(reader.error);
-                reader.readAsDataURL(new Blob([view], { type: 'audio/wav' }));
+                reader.readAsDataURL(file);
             });
-            return { inlineData: { mimeType: 'audio/wav', data } };
         }
 
         // ---------- Vorhandenes Rezept ändern ----------
@@ -1743,7 +1875,22 @@ Regeln:
 
         const ingredientLines = () => document.getElementById('form-ingredients').value.split('\n');
 
+        // Felder so hoch wie ihr Inhalt, damit nichts abgeschnitten wird
+        function growFields() {
+            requestAnimationFrame(() => {
+                const area = document.getElementById('manual-recipe-form').parentElement, top = area.scrollTop;
+                ['ingredients', 'instructions'].forEach(name => {
+                    const field = document.getElementById('form-' + name);
+                    if (!field.offsetParent) return;
+                    field.style.height = 'auto';
+                    field.style.height = field.scrollHeight + 2 + 'px';
+                });
+                area.scrollTop = top;
+            });
+        }
+
         function updateAmountsButton() {
+            growFields();
             const n = ingredientLines().filter(lacksAmount).length;
             const button = document.getElementById('amounts-button');
             button.classList.toggle('hidden', !n);
@@ -1824,7 +1971,7 @@ Regeln:
                 if (field.value !== text) { setAmountsStatus('Du hast die Zutaten inzwischen geändert. Bitte noch einmal antippen.'); return; }
                 ingredientsBefore = text;
                 field.value = lines.map((l, i) => amounts[i] ? `ca. ${amounts[i]} ${l}` : l).join('\n');
-                field.rows = Math.min(14, Math.max(4, lines.length + 1));
+                growFields();
                 document.getElementById('amounts-undo').classList.remove('hidden');
                 setAmountsStatus(`Vorschläge für ${servings} ${servings === 1 ? 'Portion' : 'Portionen'}, erkennbar an „ca.“. Bitte prüfen, anpassen und unten speichern.`);
             } catch (e) {
@@ -2558,8 +2705,11 @@ Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings
             if (!navigator.onLine) { setAiStatus('Die KI braucht Internet.', true); return; }
             if (aiMode === 'pantry') return findPantryDishes();
             const runId = ++aiRunId;
-            const mode = aiMode;
-            setAiBusy(true, mode === 'voice' ? 'KI schreibt mit …' : mode === 'change' ? 'KI ändert das Rezept …' : undefined);
+            const link = aiEl('link').value, note = aiEl('video-text').value.trim();
+            const youtube = !aiVideo && youtubeUrl(link);
+            let mode = aiMode;
+            if (mode === 'link' && (aiVideo || youtube)) mode = 'video';
+            setAiBusy(true, mode === 'video' ? 'KI sieht sich das Video an …' : mode === 'voice' ? 'KI schreibt mit …' : mode === 'change' ? 'KI ändert das Rezept …' : undefined);
             document.getElementById('voice-undo').classList.add('hidden');
             setAiStatus('Das kann einige Sekunden dauern.');
             try {
@@ -2592,6 +2742,14 @@ ${!wish ? '' : `\nÄNDERUNGSWUNSCH:\n${wish}\nENDE DES ÄNDERUNGSWUNSCHS\n`}
 - In missing nur, was unverständlich war oder worauf man bei der Änderung achten muss, sonst eine leere Liste. imageSearch bleibt leer.
 - Ist kein Änderungswunsch zu verstehen, gib das Rezept unverändert zurück.`)];
                     if (voiceBlob) request.push(await voiceToPart(voiceBlob));
+                } else if (mode === 'video') {
+                    request = [...(youtube ? [{ fileData: { mimeType: 'video/mp4', fileUri: youtube } }] : await videoToParts(aiVideo))];
+                    const frames = request.length > 1;
+                    request.push(buildAiPrompt(videoPrompt(frames ? 'Die Einzelbilder stammen der Reihe nach aus einem Video, dazu gegebenenfalls der Ton. Das Video' : 'Das Video', note)));
+                } else if (mode === 'link' && closedVideoSite(link)) {
+                    if (!note) throw aiError(`${closedVideoSite(link)} lässt keine App an seine Videos. Wähle das gespeicherte Video aus oder füge den Text unter dem Video ein.`);
+                    mode = 'text';
+                    request = [buildAiPrompt(`Der folgende Text stand unter einem Kochvideo. Übertrage das Rezept daraus. Verwende nur, was dort steht. Fehlen Mengen oder Schritte, nenne das in missing.\n\nTEXT:\n${note}\nENDE DES TEXTES`)];
                 } else if (mode === 'link') {
                     let url;
                     try { url = new URL(aiEl('link').value.trim()); } catch (e) { /* unten behandelt */ }
@@ -2623,7 +2781,8 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             } catch (e) {
                 if (runId !== aiRunId) return;
                 console.error('KI-Fehler:', e);
-                setAiStatus(describeAiError(e), true);
+                const closed = youtube && [400, 403, 404].includes(aiErrorStatus(e)) && !/app-?\s?check|recaptcha|api-not-enabled|SERVICE_DISABLED/i.test(String(e.message) + e.code);
+                setAiStatus(closed ? 'Dieses Video kann die KI nicht öffnen. Es muss öffentlich und ohne Altersbeschränkung sein. Du kannst auch den Text unter dem Video kopieren und unter „Text / Idee“ einfügen.' : describeAiError(e), true);
             } finally {
                 if (runId === aiRunId) setAiBusy(false);
             }
@@ -3186,7 +3345,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             if (current && user && current.uid === user.uid) return;
             stop();
             user = current;
-            if (!user) { showAuthScreen(sharedLink ? 'Jemand schickt dir ein Rezept. Melde dich an, um es zu übernehmen.' : 'Deine Rezepte, überall dabei.', true); return; }
+            if (!user) { showAuthScreen(sharedLink ? 'Jemand schickt dir ein Rezept. Melde dich an, um es zu übernehmen.' : sharedText ? 'Melde dich an, um das Rezept zu übernehmen.' : 'Deine Rezepte, überall dabei.', true); return; }
             el('auth-password').value = '';
             showStatus('auth-status', '');
             showAuthScreen('Deine Sammlung wird geöffnet …', false);
@@ -3272,6 +3431,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                     showRecipes();
                     offerOldRecipes();
                     openSharedLink();
+                    openSharedText();
                 }, failed),
                 onSnapshot(doc(db, 'collections', id, 'data', 'shopping'), snapshot => {
                     if (currentId !== id) return;
