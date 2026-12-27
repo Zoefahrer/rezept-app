@@ -136,6 +136,12 @@
                 <button type="button" onclick="cloud.skipOld()" class="px-3 py-2 text-sm font-bold text-slateMuted">Nicht übernehmen</button>
             </div>
 
+            <div id="diet-hint" class="hidden mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <p id="diet-hint-text" class="text-sm font-semibold mb-3"></p>
+                <button type="button" onclick="openDietSort()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-bold">Jetzt einordnen</button>
+                <button type="button" onclick="skipDietHint()" class="px-3 py-2 text-sm font-bold text-slateMuted">Später</button>
+            </div>
+
             <!-- VIEW 1: RECIPE LIST & FILTER -->
             <div id="view-recipes" class="space-y-6">
                 
@@ -165,6 +171,7 @@
                     </div>
 
                     <div class="mt-4 pt-4 border-t border-gray-100 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="subcategory-chips"></div>
+                    <div class="mt-2 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Nach Ernährung filtern" id="diet-chips"></div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-y-2">
@@ -277,6 +284,7 @@
                             <h1 id="detail-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-2 drop-shadow-md"></h1>
                             <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold text-gray-200">
                                 <span class="flex items-center gap-1.5"><i class="fa-regular fa-clock text-amber-400"></i> <span id="detail-time">0 Min.</span></span>
+                                <span id="detail-tags"></span>
                             </div>
                         </div>
                     </div>
@@ -391,7 +399,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 24</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 25</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -475,6 +483,24 @@
                             <label class="block text-xs font-extrabold uppercase text-slateDark mb-1">Unterkategorie *</label>
                             <select id="form-subcategory" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none"></select>
                         </div>
+
+                        <div>
+                            <label for="form-diet" class="block text-xs font-extrabold uppercase text-slateDark mb-1">Ernährung</label>
+                            <select id="form-diet" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none">
+                                <option value="">Keine Angabe</option>
+                                <option value="vegan">Vegan</option>
+                                <option value="vegetarisch">Vegetarisch</option>
+                                <option value="fleisch">Mit Fleisch oder Fisch</option>
+                            </select>
+                        </div>
+
+                        <fieldset>
+                            <legend class="block text-xs font-extrabold uppercase text-slateDark mb-1">Frei von</legend>
+                            <div class="flex gap-5 py-2.5 text-sm font-semibold">
+                                <label class="flex items-center gap-2"><input type="checkbox" id="form-glutenfrei" class="h-5 w-5"> Glutenfrei</label>
+                                <label class="flex items-center gap-2"><input type="checkbox" id="form-laktosefrei" class="h-5 w-5"> Laktosefrei</label>
+                            </div>
+                        </fieldset>
 
                         <div>
                             <label class="block text-xs font-extrabold uppercase text-slateDark mb-1">Zubereitungszeit (Minuten) *</label>
@@ -700,6 +726,21 @@
         </div>
     </div>
 
+    <!-- ERNÄHRUNG EINORDNEN -->
+    <div id="diet-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
+            <div class="flex items-center justify-between p-6 pb-3">
+                <h3 class="font-extrabold text-lg">Rezepte einordnen</h3>
+                <button type="button" aria-label="Schließen" onclick="closeDietSort()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            <div class="px-6 pb-4 overflow-y-auto">
+                <p class="text-xs font-semibold text-slateMuted">Vorschläge anhand der Zutaten. Bitte prüfen, vor allem bei „Vegan“.</p>
+                <div id="diet-sort-list" class="divide-y divide-gray-100"></div>
+            </div>
+            <div class="p-4 border-t border-gray-100"><button type="button" onclick="saveDietSort()" class="w-full px-4 py-3 rounded-xl bg-emerald-700 text-white text-sm font-bold">Speichern</button></div>
+        </div>
+    </div>
+
     <!-- KASSENBON -->
     <div id="receipt-modal" class="hidden fixed inset-0 bg-slateDark/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
@@ -827,8 +868,8 @@
     <!-- MAIN APP SCRIPT -->
     <script>
         const SUBCATEGORIES = {
-            kochen: ['Alle', 'Hauptspeise', 'Snack & Salat', 'Suppe', 'Schnell & Einfach'],
-            backen: ['Alle', 'Kuchen', 'Brot & Brötchen', 'Dessert & Süßes', 'Glutenfrei/Vegan'],
+            kochen: ['Alle', 'Vorspeise', 'Suppe', 'Snack & Salat', 'Hauptspeise', 'Beilage', 'Nachspeise', 'Frühstück', 'Schnell & Einfach'],
+            backen: ['Alle', 'Kuchen', 'Torten', 'Kekse & Gebäck', 'Brot & Brötchen', 'Herzhaftes', 'Dessert & Süßes'],
             getraenke: ['Alle', 'Alkoholfrei', 'Heiße Getränke', 'Smoothies & Shakes', 'Cocktails & Bowlen', 'Sirup & Likör']
         };
         const mainKey = value => ['backen', 'getraenke'].includes(value) ? value : 'kochen';
@@ -912,10 +953,116 @@
             renderRecipes();
         }
 
+        // ---------- Ernährung: ein Rezept kann Hauptspeise und zugleich vegan sein ----------
+        const DIETS = { vegan: 'Vegan', vegetarisch: 'Vegetarisch', fleisch: 'Mit Fleisch oder Fisch' };
+        const FREE_FROM = { glutenfrei: 'Glutenfrei', laktosefrei: 'Laktosefrei' };
+        let selectedDiet = '';
+        const selectedFree = new Set();
+
+        const dietOf = r => DIETS[r?.diet] ? r.diet : '';
+        const freeOf = r => (Array.isArray(r?.free) ? r.free : []).filter(f => FREE_FROM[f]);
+        const dietBadges = r => [dietOf(r) && dietOf(r) !== 'fleisch' ? DIETS[r.diet] : '', ...freeOf(r).map(f => FREE_FROM[f])].filter(Boolean);
+        // Vegane Gerichte sind immer auch vegetarisch
+        const matchesDiet = r => (!selectedDiet || dietOf(r) === selectedDiet || (selectedDiet === 'vegetarisch' && dietOf(r) === 'vegan'))
+            && [...selectedFree].every(f => freeOf(r).includes(f));
+
+        function toggleDiet(key) {
+            if (DIETS[key]) selectedDiet = selectedDiet === key ? '' : key;
+            else if (selectedFree.has(key)) selectedFree.delete(key);
+            else selectedFree.add(key);
+            renderRecipes();
+        }
+
+        function renderDietChips() {
+            document.getElementById('diet-chips').innerHTML = Object.entries({ ...DIETS, ...FREE_FROM }).map(([key, label]) => {
+                const on = selectedDiet === key || selectedFree.has(key);
+                return `<button type="button" aria-pressed="${on}" onclick="toggleDiet('${key}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border ${on ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-gray-200 text-slateMuted'}">${label}</button>`;
+            }).join('');
+        }
+
+        // Vorschlag anhand der Zutaten. Im Zweifel lieber strenger, denn "vegan" muss stimmen.
+        const PLANT_BASED = /vegan|pflanzlich|soja|tofu|seitan|hafer(?:milch|drink|sahne|cuisine)|mandel(?:milch|drink|mus|butter)|reis(?:milch|drink)|kokos|erdnuss(?:butter|mus)|cashew|kakaobutter|butternu(?:ss|ß)|buttersalat|butterkohl|fleischtomate|milchreis(?!.*milch\b)|sheabutter|leberkäs(?=.*vegan)/;
+        const MEAT = /fleisch|\bhack(?!e|b(?:rett))|hackb|gehacktes|\bmett|wurst|würst|wiener\b|frankfurter|salami|schinken|speck|bacon|kassler|\brind(?!e\b|en\b)|schwein|\bkalb|\blamm|hammel|hähnchen|hühn|\bhuhn|hendl|\bpute|truthahn|geflügel|\bente|\bgans\b|gänse|kaninchen|\bhase\b|hirsch|\breh(?:rücken|keule|gulasch|ragout|filet)?\b|\bwild(?:schwein|gulasch|ragout)|steak|schnitzel|kotelett|gulasch|rippchen|\bleber|chorizo|pancetta|prosciutto|guanciale|schmalz|gelatine|fisch|lachs|forelle|\bthun|hering|matjes|sardelle|sardine|anchovi|makrele|kabeljau|dorsch|seelachs|zander|garnele|shrimp|scampi|krabbe|krebs|hummer|muschel|calamari|tintenfisch|kaviar|austern|worcester|fleischbrühe|knochen|\bfond\b/;
+        const DAIRY_EGG = /milch|butter|sahne|rahm|käse|quark|joghurt|jogurt|schmand|cr[eè]me|feta|mozzarella|parmesan|pecorino|grana|gouda|emmentaler|edamer|cheddar|camembert|\bbrie\b|ricotta|mascarpone|halloumi|skyr|kefir|molke|ghee|\beier\b|\bei\b|eigelb|eiwei(?:ß|ss)|eiklar|eierlikör|\beiernudel|spätzle|mayonnaise|\bmayo|honig|schokolade|kuvertüre|vanillesoße|pudding(?!pulver)|nutella|nougat|pesto|löffelbiskuit|blätterteig|brioche|baiser|karamellbonbon|sahnesteif(?!.*)|raclette/;
+        function guessDiet(ingredients) {
+            const lines = (ingredients || []).map(l => l.toLowerCase());
+            if (!lines.length) return '';
+            let result = 'vegan';
+            for (const line of lines) {
+                if (/vegetarisch/.test(line)) { if (result === 'vegan') result = 'vegetarisch'; continue; }
+                // "Hafermilch und Butter": pflanzliche Wörter streichen, den Rest trotzdem prüfen
+                const rest = line.split(/\boder\b|,|\bund\b|\(/).filter(part => !PLANT_BASED.test(part)).join(' , ');
+                if (MEAT.test(rest)) return 'fleisch';
+                if (DAIRY_EGG.test(rest)) result = 'vegetarisch';
+            }
+            return result;
+        }
+        const STRICTNESS = ['vegan', 'vegetarisch', 'fleisch'];
+        // Die KI schlägt vor, die Zutaten haben das letzte Wort
+        function saferDiet(suggested, ingredients) {
+            const guess = guessDiet(ingredients), key = String(suggested || '').toLowerCase();
+            return STRICTNESS[Math.max(STRICTNESS.indexOf(guess), STRICTNESS.indexOf(key))] || '';
+        }
+
+        // Unbekannte ältere Unterkategorien eines Rezepts bleiben wählbar
+        function chooseSubcategory(value) {
+            const select = document.getElementById('form-subcategory');
+            if (value && ![...select.options].some(o => o.value === value)) select.add(new Option(value, value));
+            if (value) select.value = value;
+        }
+        const defaultSubcategory = main => main === 'kochen' ? 'Hauptspeise' : SUBCATEGORIES[main][1];
+
+        const readFree = () => Object.keys(FREE_FROM).filter(f => document.getElementById('form-' + f).checked);
+        const writeFree = list => Object.keys(FREE_FROM).forEach(f => { document.getElementById('form-' + f).checked = list.includes(f); });
+
+        // ---------- Ältere Rezepte einordnen ----------
+        const withoutDiet = () => recipes.filter(r => !dietOf(r));
+        function renderDietHint() {
+            const n = withoutDiet().length;
+            let later = 0;
+            try { later = Number(localStorage.getItem('gourmetchef_ernaehrung_spaeter')) || 0; } catch (e) { /* anzeigen */ }
+            document.getElementById('diet-hint').classList.toggle('hidden', !n || n <= later);
+            document.getElementById('diet-hint-text').textContent = n === 1 ? 'Bei 1 Rezept fehlt noch die Angabe, ob es vegan, vegetarisch oder mit Fleisch ist.' : `Bei ${n} Rezepten fehlt noch die Angabe, ob sie vegan, vegetarisch oder mit Fleisch sind.`;
+        }
+        function skipDietHint() {
+            try { localStorage.setItem('gourmetchef_ernaehrung_spaeter', withoutDiet().length); } catch (e) { /* nicht schlimm */ }
+            document.getElementById('diet-hint').classList.add('hidden');
+        }
+        function openDietSort() {
+            if (!canEditRecipes()) return;
+            document.getElementById('diet-sort-list').innerHTML = withoutDiet().map(r => {
+                const guess = guessDiet(r.ingredients);
+                return `<div class="py-3"><label class="block text-sm font-bold break-words">${esc(r.title)}
+                    <select data-diet="${esc(r.id)}" class="mt-1 w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold"><option value="">Keine Angabe</option>${Object.entries(DIETS).map(([k, l]) => `<option value="${k}" ${k === guess ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+                    <p class="text-[11px] text-slateMuted mt-1 break-words">${esc((r.ingredients || []).join(', ').slice(0, 160))}</p></div>`;
+            }).join('');
+            document.getElementById('diet-modal').classList.remove('hidden');
+        }
+        function closeDietSort() { document.getElementById('diet-modal').classList.add('hidden'); }
+        function saveDietSort() {
+            if (!canEditRecipes()) return;
+            let n = 0;
+            document.querySelectorAll('#diet-sort-list [data-diet]').forEach(select => {
+                const recipe = recipes.find(r => r.id === select.dataset.diet);
+                if (!recipe || !select.value) return;
+                recipe.diet = select.value;
+                window.cloud.saveRecipe(recipe);
+                n++;
+            });
+            closeDietSort();
+            renderRecipes();
+            showToast(n === 1 ? '1 Rezept eingeordnet' : `${n} Rezepte eingeordnet`);
+        }
+
         function updateSubcategoryChips() {
             const container = document.getElementById('subcategory-chips');
             container.innerHTML = '';
-            let subs = SUBCATEGORIES[selectedMainCategory] || ['Alle', 'Hauptspeise', 'Kuchen', 'Brot & Brötchen'];
+            const used = [...new Set(recipes.filter(r => selectedMainCategory === 'all' || mainKey(r.mainCategory) === selectedMainCategory).map(r => r.subcategory).filter(Boolean))];
+            // „Alle“ zeigt, was in der Sammlung vorkommt. Sonst alle Unterkategorien, auch ältere noch benutzte.
+            const order = Object.values(SUBCATEGORIES).flat();
+            let subs = selectedMainCategory === 'all' ? ['Alle', ...used.sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)] : [...new Set([...SUBCATEGORIES[selectedMainCategory], ...used])];
+            if (!subs.includes(selectedSubcategory)) selectedSubcategory = 'Alle';
+            const place = container.scrollLeft;
 
             subs.forEach(sub => {
                 const chip = document.createElement('button');
@@ -924,17 +1071,22 @@
                 chip.onclick = () => { selectedSubcategory = sub; updateSubcategoryChips(); renderRecipes(); };
                 container.appendChild(chip);
             });
+            container.scrollLeft = place;
         }
 
         function renderRecipes() {
             const grid = document.getElementById('recipes-grid');
             const searchVal = document.getElementById('search-input').value.toLowerCase().trim();
+            updateSubcategoryChips();
+            renderDietChips();
+            renderDietHint();
 
             let filtered = recipes.filter(r => {
                 const matchesMain = selectedMainCategory === 'all' || r.mainCategory === selectedMainCategory;
                 const matchesSub = selectedSubcategory === 'Alle' || r.subcategory === selectedSubcategory;
-                const matchesSearch = !searchVal || (r.title || '').toLowerCase().includes(searchVal) || (r.ingredients || []).some(i => i.toLowerCase().includes(searchVal));
-                return matchesMain && matchesSub && matchesSearch;
+                const matchesSearch = !searchVal || (r.title || '').toLowerCase().includes(searchVal) || (r.ingredients || []).some(i => i.toLowerCase().includes(searchVal))
+                    || (r.subcategory || '').toLowerCase().includes(searchVal) || dietBadges(r).some(d => d.toLowerCase().includes(searchVal));
+                return matchesMain && matchesSub && matchesSearch && matchesDiet(r);
             });
 
             document.getElementById('recipe-count-badge').textContent = filtered.length;
@@ -957,7 +1109,7 @@
         }
 
         function imageTileHtml(r) {
-            const icons = { 'Suppe': 'fa-bowl-food', 'Snack & Salat': 'fa-leaf', 'Schnell & Einfach': 'fa-bolt', 'Brot & Brötchen': 'fa-bread-slice', 'Kuchen': 'fa-cake-candles', 'Dessert & Süßes': 'fa-ice-cream', 'Glutenfrei/Vegan': 'fa-seedling', 'Heiße Getränke': 'fa-mug-hot', 'Smoothies & Shakes': 'fa-blender', 'Cocktails & Bowlen': 'fa-martini-glass-citrus', 'Sirup & Likör': 'fa-bottle-droplet' };
+            const icons = { 'Suppe': 'fa-bowl-food', 'Snack & Salat': 'fa-leaf', 'Schnell & Einfach': 'fa-bolt', 'Brot & Brötchen': 'fa-bread-slice', 'Kuchen': 'fa-cake-candles', 'Dessert & Süßes': 'fa-ice-cream', 'Glutenfrei/Vegan': 'fa-seedling', 'Vorspeise': 'fa-plate-wheat', 'Beilage': 'fa-bowl-rice', 'Nachspeise': 'fa-ice-cream', 'Frühstück': 'fa-egg', 'Kekse & Gebäck': 'fa-cookie', 'Herzhaftes': 'fa-pizza-slice', 'Heiße Getränke': 'fa-mug-hot', 'Smoothies & Shakes': 'fa-blender', 'Cocktails & Bowlen': 'fa-martini-glass-citrus', 'Sirup & Likör': 'fa-bottle-droplet' };
             const icon = icons[r.subcategory] || ({ backen: 'fa-cake-candles', getraenke: 'fa-glass-water' }[r.mainCategory] || 'fa-utensils');
             const colors = { backen: 'from-amber-100 to-amber-300 text-amber-700', getraenke: 'from-sky-100 to-sky-300 text-sky-700' }[r.mainCategory] || 'from-orange-100 to-orange-300 text-orange-700';
             return `<div class="absolute inset-0 bg-gradient-to-br ${colors} flex items-center justify-center text-5xl"><i class="fa-solid ${icon} opacity-60"></i></div>`;
@@ -974,6 +1126,7 @@
                         </button>
                     </div>
                     <div class="p-5 flex flex-col justify-between flex-grow">
+                        ${dietBadges(r).length ? `<p class="text-[11px] font-bold text-emerald-700 mb-1">${dietBadges(r).join(' · ')}</p>` : ''}
                         <h3 class="font-extrabold text-slateDark text-base line-clamp-2 mb-3">${esc(r.title)}</h3>
                         <div class="pt-3 border-t border-gray-100 flex justify-between text-xs text-slateMuted">
                             <span class="flex items-center gap-1.5"><i class="fa-regular fa-clock"></i> ${esc(r.time || 30)} Min.</span>
@@ -1005,6 +1158,7 @@
 
             document.getElementById('detail-title').textContent = recipe.title;
             document.getElementById('detail-time').textContent = `${recipe.time || 30} Min.`;
+            document.getElementById('detail-tags').textContent = [recipe.subcategory, ...dietBadges(recipe)].filter(Boolean).join(' · ');
             const detailImage = document.getElementById('detail-image');
             document.getElementById('detail-image-tile').innerHTML = imageTileHtml(recipe);
             detailImage.classList.toggle('hidden', !realImage(recipe));
@@ -1315,6 +1469,7 @@
             const mainCat = document.getElementById('form-main-category').value;
             const select = document.getElementById('form-subcategory');
             select.innerHTML = SUBCATEGORIES[mainCat].filter(s => s !== 'Alle').map(s => `<option value="${s}">${s}</option>`).join('');
+            select.value = defaultSubcategory(mainCat);
         }
 
         function editRecipe(id) {
@@ -1327,7 +1482,9 @@
             document.getElementById('form-main-category').value = mainKey(recipe.mainCategory);
             
             updateFormSubcategories();
-            document.getElementById('form-subcategory').value = recipe.subcategory || SUBCATEGORIES[mainKey(recipe.mainCategory)][1];
+            chooseSubcategory(recipe.subcategory);
+            document.getElementById('form-diet').value = dietOf(recipe);
+            writeFree(freeOf(recipe));
             
             document.getElementById('form-time').value = recipe.time || 30;
             document.getElementById('form-servings').value = recipe.servings || 4;
@@ -1351,6 +1508,8 @@
                 title: document.getElementById('form-title').value.trim(),
                 mainCategory: document.getElementById('form-main-category').value,
                 subcategory: document.getElementById('form-subcategory').value,
+                diet: document.getElementById('form-diet').value,
+                free: readFree(),
                 time: parseInt(document.getElementById('form-time').value) || 30,
                 servings: parseInt(document.getElementById('form-servings').value) || 4,
                 image: document.getElementById('form-image').value.trim(),
@@ -1904,13 +2063,14 @@
         }
 
         // ---------- Vorhandenes Rezept ändern ----------
-        const FORM_FIELDS = { title: 'title', mainCategory: 'main-category', subcategory: 'subcategory', time: 'time', servings: 'servings', ingredients: 'ingredients', instructions: 'instructions' };
+        const FORM_FIELDS = { title: 'title', mainCategory: 'main-category', subcategory: 'subcategory', diet: 'diet', time: 'time', servings: 'servings', ingredients: 'ingredients', instructions: 'instructions' };
         let formBeforeChange = null;
 
         const readForm = () => Object.fromEntries(Object.entries(FORM_FIELDS).map(([k, id]) => [k, document.getElementById('form-' + id).value]));
         function writeForm(values) {
             document.getElementById('form-main-category').value = values.mainCategory;
             updateFormSubcategories();
+            chooseSubcategory(values.subcategory);
             Object.entries(FORM_FIELDS).forEach(([k, id]) => { document.getElementById('form-' + id).value = values[k]; });
             resetAmounts();
         }
@@ -1923,6 +2083,7 @@
             const single = (label, k, unit = '') => { if (before[k] !== after[k]) result.push(`${label}: ${before[k]} → ${after[k]}${unit}`); };
             single('Titel', 'title');
             single('Unterkategorie', 'subcategory');
+            if (before.diet !== after.diet) result.push(`Ernährung: ${DIETS[before.diet] || 'keine Angabe'} → ${DIETS[after.diet] || 'keine Angabe'}`);
             single('Portionen', 'servings');
             single('Zeit', 'time', ' Min.');
             const gone = only(before.ingredients, after.ingredients), fresh = only(after.ingredients, before.ingredients);
@@ -1936,10 +2097,16 @@
 
         function applyChange(before, recipe) {
             const after = { ...recipe, time: String(recipe.time), servings: String(recipe.servings), ingredients: recipe.ingredients.join('\n'), instructions: recipe.instructions.join('\n') };
-            const changes = describeChanges(before, after);
+            // Ältere Unterkategorien kennt die KI nicht, dann bleibt die bisherige
+            if (before.mainCategory === after.mainCategory && !SUBCATEGORIES[before.mainCategory].includes(before.subcategory)) after.subcategory = before.subcategory;
+            // Fehlte die Angabe bisher, ist ihr Ergänzen allein keine gewünschte Änderung
+            const changes = describeChanges({ ...before, diet: before.diet || after.diet }, after);
             if (!changes.length) throw aiError('Die KI hat keine Änderung verstanden. Bitte noch einmal sagen, was anders werden soll.');
-            formBeforeChange = before;
+            // „Glutenfrei“ und „Laktosefrei“ gelten nach neuen Zutaten nicht mehr ungeprüft
+            const free = readFree(), recheck = free.length && before.ingredients !== after.ingredients;
+            formBeforeChange = { ...before, free };
             writeForm(after);
+            if (recheck) { writeFree([]); recipe.missing.push(`${free.map(f => FREE_FROM[f]).join(' und ')} bitte neu prüfen und wieder ankreuzen`); }
             discardRecording();
             document.getElementById('voice-text').value = '';
             renderRecorder();
@@ -1951,6 +2118,7 @@
         function undoVoiceChange() {
             if (!formBeforeChange) return;
             writeForm(formBeforeChange);
+            writeFree(formBeforeChange.free);
             formBeforeChange = null;
             document.getElementById('voice-undo').classList.add('hidden');
             setAiStatus('Alles wieder wie vorher.');
@@ -2095,12 +2263,14 @@
             return `${task}
 
 Antworte nur mit einem JSON-Objekt, ohne weiteren Text:
-{"title": "", "mainCategory": "kochen, backen oder getraenke", "subcategory": "", "time": 30, "servings": 4, "ingredients": [""], "instructions": [""], "missing": [""], "imageSearch": ""}
+{"title": "", "mainCategory": "kochen, backen oder getraenke", "subcategory": "", "diet": "", "time": 30, "servings": 4, "ingredients": [""], "instructions": [""], "missing": [""], "imageSearch": ""}
 
 Regeln:
 - Alles auf Deutsch. Fremde Maßeinheiten (cups, oz, °F) in g, ml und °C umrechnen.
 - subcategory bei kochen: ${subs('kochen')}. Bei backen: ${subs('backen')}. Bei getraenke: ${subs('getraenke')}.
 - Getränke aller Art (Saft, Kakao, Smoothie, Cocktail, Sirup, Likör) gehören zu getraenke, servings ist dort die Zahl der Gläser oder Tassen.
+- Nimm die Unterkategorie nach dem Gang (Vorspeise, Hauptspeise, Nachspeise …), Schnell & Einfach nur, wenn keine andere passt.
+- diet: "vegan" (nichts vom Tier, auch kein Honig), "vegetarisch" (mit Ei, Milchprodukten oder Honig) oder "fleisch" (mit Fleisch, Fisch, Meeresfrüchten, Gelatine oder Fleischbrühe).
 - time ist die gesamte Zeit in Minuten, servings die Zahl der Portionen, beides als ganze Zahl.
 - ingredients: eine Zutat pro Eintrag, Menge zuerst, z.B. "400 g Mehl Type 405", "2 EL Olivenöl".
 - instructions: kurze, klare Schritte in eigenen Worten, ohne Nummerierung. Temperaturen und Garzeiten vollständig übernehmen.
@@ -2139,7 +2309,8 @@ Regeln:
             const num = (v, fallback) => Math.max(1, Math.round(Number(v)) || fallback);
             return {
                 title: String(data.title).trim(), mainCategory,
-                subcategory: subs.includes(data.subcategory) ? data.subcategory : subs[0],
+                subcategory: subs.includes(data.subcategory) ? data.subcategory : defaultSubcategory(mainCategory),
+                diet: saferDiet(data.diet, ingredients),
                 time: num(data.time, 30), servings: num(data.servings, 4),
                 ingredients, instructions, missing: list(data.missing),
                 imageSearch: String(data.imageSearch || '').replace(/[^\p{L}\p{N} -]/gu, ' ').trim().slice(0, 60)
@@ -2153,6 +2324,8 @@ Regeln:
             document.getElementById('form-main-category').value = recipe.mainCategory;
             updateFormSubcategories();
             document.getElementById('form-subcategory').value = recipe.subcategory;
+            document.getElementById('form-diet').value = recipe.diet;
+            writeFree([]); // Unverträglichkeiten bestätigt nur der Mensch
             document.getElementById('form-time').value = recipe.time;
             document.getElementById('form-servings').value = recipe.servings;
             document.getElementById('form-ingredients').value = recipe.ingredients.join('\n');
@@ -2300,7 +2473,7 @@ Regeln:
             {"title": "Gestürzter Apfelkuchen", "mainCategory": "backen", "subcategory": "Kuchen", "time": 80, "servings": 12, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Apple_juicy_cake_%282%29.jpg/960px-Apple_juicy_cake_%282%29.jpg", "imageCredit": {"text": "Roozitaa, CC BY-SA 4.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Apple_juicy_cake_(2).jpg"}, "ingredients": ["5 säuerliche Äpfel", "80 g Butter für den Karamell", "100 g brauner Zucker", "150 g weiche Butter", "130 g Zucker", "1 Prise Salz", "3 Eier", "250 g Weizenmehl Type 405", "2 TL Backpulver", "80 ml Milch"], "instructions": ["Den Backofen auf 180 °C Ober- und Unterhitze vorheizen. Eine feste Backform (etwa 20 × 30 cm, keine Springform) mit Backpapier auslegen.", "Die Butter für den Karamell mit dem braunen Zucker schmelzen, bis beides verbunden ist, und in der Form verteilen. Vorsicht, die Masse ist sehr heiß.", "Äpfel schälen, entkernen, in Spalten schneiden und dicht an dicht in die Form legen.", "Weiche Butter, Zucker und Salz schaumig schlagen und die Eier einzeln unterrühren. Mehl und Backpulver mischen und mit der Milch kurz unterrühren.", "Den Teig auf den Äpfeln verstreichen und 40 bis 45 Minuten backen, bis an einem Holzstäbchen kein Teig mehr klebt.", "10 Minuten abkühlen lassen, dann auf eine Platte stürzen und das Backpapier vorsichtig abziehen."], "nutrition": {"kcal": 4175, "protein": 53, "carbs": 503, "fat": 214, "weight": 1500}},
             {"title": "Kaiserbrötchen", "mainCategory": "backen", "subcategory": "Brot & Brötchen", "time": 135, "servings": 10, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Kaisersemmel_2931.JPG/960px-Kaisersemmel_2931.JPG", "imageCredit": {"text": "Karl Gruber, CC BY-SA 4.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Kaisersemmel_2931.JPG"}, "ingredients": ["500 g Weizenmehl Type 550", "300 ml lauwarmes Wasser", "20 g frische Hefe", "1 TL Zucker", "10 g Salz", "20 g weiche Butter"], "instructions": ["Hefe und Zucker im lauwarmen Wasser auflösen. Mehl, Salz und Butter zugeben und alles 10 Minuten zu einem glatten Teig kneten.", "Den Teig zugedeckt an einem warmen Ort etwa 60 Minuten gehen lassen, bis er sich verdoppelt hat.", "In gleich große Stücke teilen, rund formen und 10 Minuten entspannen lassen.", "Jede Kugel flach drücken und den Rand reihum in fünf Falten zur Mitte schlagen. Mit den Falten nach unten auf ein bemehltes Tuch legen und 30 Minuten gehen lassen.", "Den Backofen auf 230 °C Ober- und Unterhitze vorheizen und eine ofenfeste Schale mit Wasser auf den Boden stellen.", "Die Brötchen mit den Falten nach oben auf ein Blech mit Backpapier setzen, mit Wasser besprühen und 15 bis 18 Minuten goldbraun backen."], "nutrition": {"kcal": 1913, "protein": 55, "carbs": 367, "fat": 22, "weight": 740}},
             {"title": "Rote Grütze mit Vanillesoße", "mainCategory": "backen", "subcategory": "Dessert & Süßes", "time": 150, "servings": 6, "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG/960px-Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG", "imageCredit": {"text": "Olaf Simons, CC BY-SA 3.0, Wikimedia Commons", "url": "https://commons.wikimedia.org/wiki/File:Rote_Gr%C3%BCtze_mit_Vanilleso%C3%9Fe.JPG"}, "ingredients": ["750 g gemischte Beeren (frisch oder tiefgekühlt)", "300 ml Kirschsaft", "80 g Zucker", "1 Päckchen Vanillezucker", "40 g Speisestärke", "300 ml Vanillesoße"], "instructions": ["Die Speisestärke mit etwas Kirschsaft glatt rühren.", "Restlichen Saft mit Zucker und Vanillezucker aufkochen. Die Beeren zugeben und mindestens 2 Minuten sprudelnd kochen lassen.", "Die angerührte Stärke einrühren und unter Rühren 1 Minute kochen, bis die Grütze bindet.", "In eine Schüssel füllen, abkühlen lassen und mindestens 2 Stunden kalt stellen.", "Mit der Vanillesoße servieren."], "nutrition": {"kcal": 1294, "protein": 19, "carbs": 259, "fat": 14, "weight": 1430}}
-        ].map((r, i) => ({ id: `beispiel-${i + 1}`, ...r, isFavorite: false, nutrition: { ...r.nutrition, key: ingredientsKey(r) } }));
+        ].map((r, i) => ({ id: `beispiel-${i + 1}`, ...r, diet: guessDiet(r.ingredients), isFavorite: false, nutrition: { ...r.nutrition, key: ingredientsKey(r) } }));
 
         const missingSamples = () => SAMPLES.filter(s => !recipes.some(r => r.id === s.id));
 
@@ -3571,7 +3744,8 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             const image = /^https:\/\//.test(r?.image) ? text(r.image, 1000) : '';
             const clean = {
                 title: text(r?.title, 200), mainCategory,
-                subcategory: subs.includes(r?.subcategory) ? r.subcategory : subs[0],
+                subcategory: subs.includes(r?.subcategory) ? r.subcategory : defaultSubcategory(mainCategory),
+                diet: dietOf(r),
                 time: number(r?.time, 30, 100000), servings: number(r?.servings, 4, 1000),
                 image, imageCredit: image && r.imageCredit ? { text: text(r.imageCredit.text, 200), url: text(r.imageCredit.url, 500) } : null,
                 ingredients: list(r?.ingredients), instructions: list(r?.instructions), isFavorite: false
@@ -3696,7 +3870,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 <section class="book-page" id="buch-${number.get(r)}">
                     ${realImage(r) ? `<img class="book-photo" src="${esc(realImage(r))}" alt="" onerror="this.remove()">` : ''}
                     <h2>${number.get(r)}. ${esc(r.title)}</h2>
-                    <p class="book-meta">${bookTime(r.time)} · ${esc(r.servings || 4)} ${Number(r.servings) === 1 ? 'Portion' : 'Portionen'}${r.subcategory ? ' · ' + esc(r.subcategory) : ''}</p>
+                    <p class="book-meta">${bookTime(r.time)} · ${esc(r.servings || 4)} ${Number(r.servings) === 1 ? 'Portion' : 'Portionen'}${[r.subcategory, ...dietBadges(r)].filter(Boolean).map(t => ' · ' + esc(t)).join('')}</p>
                     ${bookNutrition(r)}
                     <div class="book-cols">
                         <div><h3>Zutaten</h3><ul class="book-ingredients">${(r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
