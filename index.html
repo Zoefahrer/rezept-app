@@ -308,7 +308,7 @@
                         <textarea id="ai-text" rows="3" aria-label="Rezepttext oder Idee" placeholder="Rezepttext einfügen oder Idee beschreiben, z.B. „schnelles Curry mit Kichererbsen“" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-cooking/30"></textarea>
                     </div>
                     <button type="button" id="ai-run" onclick="runAiImport()" class="w-full py-2.5 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md disabled:opacity-60">Rezept erstellen</button>
-                    <p id="ai-status" role="status" class="hidden text-xs font-semibold"></p>
+                    <p id="ai-status" role="status" class="hidden text-xs font-semibold break-words"></p>
                 </div>
 
                 <form id="manual-recipe-form" onsubmit="saveRecipeFromForm(event)" class="space-y-4">
@@ -792,7 +792,8 @@
     <script>
         // Website-Schlüssel aus reCAPTCHA Enterprise (ist öffentlich, kein Geheimnis)
         const RECAPTCHA_SITE_KEY = '6Ldqx1EuAAAAAEB6ZpwBKmV3Ux9DFDFMh6MadaWJ';
-        const AI_MODEL = 'gemini-4-hydrogen';
+        // Reihenfolge = Reserve: Antwortet ein Modell nicht, wird das nächste versucht
+        const AI_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
         const AI_SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
 
         let aiMode = 'link';
@@ -843,7 +844,7 @@
 
         function aiError(message) { const e = new Error(message); e.friendly = true; return e; }
 
-        async function getRecipeModel(withLink) {
+        async function askRecipeAi(request, withLink, isCurrent) {
             if (!RECAPTCHA_SITE_KEY) throw aiError('Die KI ist noch nicht eingerichtet: Der reCAPTCHA-Schlüssel fehlt im Code.');
             if (!aiSetup) {
                 aiSetup = (async () => {
@@ -862,10 +863,40 @@
                 aiSetup.catch(() => { aiSetup = null; });
             }
             const { sdk, ai } = await aiSetup;
-            const options = { model: AI_MODEL };
-            if (withLink) options.tools = [{ urlContext: {} }];
-            else options.generationConfig = { responseMimeType: 'application/json' };
-            return sdk.getGenerativeModel(ai, options);
+            let firstError = null;
+            for (const name of AI_MODELS) {
+                const options = { model: name };
+                if (withLink) options.tools = [{ urlContext: {} }];
+                else options.generationConfig = { responseMimeType: 'application/json' };
+                try {
+                    return await sdk.getGenerativeModel(ai, options).generateContent(request);
+                } catch (e) {
+                    console.error('KI-Fehler bei ' + name + ':', e);
+                    firstError = firstError || e;
+                    // Nur bei Problemen mit dem Modell selbst das nächste versuchen
+                    if (![400, 404, 429, 500, 502, 503, 504].includes(aiErrorStatus(e)) || !isCurrent()) break;
+                }
+            }
+            throw firstError;
+        }
+
+        function aiErrorStatus(e) {
+            const m = /\[(\d{3})\b/.exec(String(e.message));
+            return Number(e.customErrorData?.status) || (m ? Number(m[1]) : 0);
+        }
+
+        function describeAiError(e) {
+            if (e.friendly) return e.message;
+            const status = aiErrorStatus(e), info = String(e.message);
+            let text;
+            if (/api-not-enabled|SERVICE_DISABLED|to be enabled/i.test(info + e.code)) text = 'Die KI-Schnittstelle ist in Firebase noch nicht aktiv. Nach dem Aktivieren kann das einige Minuten dauern.';
+            else if (status === 429) text = 'Das KI-Limit ist gerade erreicht. Bitte später noch einmal versuchen.';
+            else if (status === 401 || status === 403 || /app-?\s?check|recaptcha/i.test(info)) text = 'Firebase hat die Anfrage abgelehnt. Bitte App Check in der Firebase-Konsole prüfen.';
+            else if (status === 404) text = 'Das KI-Modell wurde nicht gefunden.';
+            else if (status >= 500) text = 'Die KI ist gerade überlastet. Bitte in ein paar Minuten noch einmal versuchen.';
+            else text = 'Die KI-Anfrage ist fehlgeschlagen.';
+            const detail = info.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 260);
+            return `${text} (Technische Angabe: ${detail})`;
         }
 
         function buildAiPrompt(task) {
@@ -945,8 +976,7 @@ Regeln:
                     request = [buildAiPrompt(`Ist der folgende Text ein Rezept, übertrage es. Ist er nur eine Idee, erstelle dazu ein passendes Rezept.\n\nTEXT:\n${text}\nENDE DES TEXTES`)];
                 }
 
-                const model = await getRecipeModel(mode === 'link');
-                const { response } = await model.generateContent(request);
+                const { response } = await askRecipeAi(request, mode === 'link', () => runId === aiRunId);
                 if (runId !== aiRunId) return;
 
                 if (mode === 'link') {
@@ -972,11 +1002,7 @@ Regeln:
             } catch (e) {
                 if (runId !== aiRunId) return;
                 console.error('KI-Fehler:', e);
-                const info = String(e.message);
-                setAiStatus(e.friendly ? e.message
-                    : /429|quota/i.test(info) ? 'Das KI-Limit ist gerade erreicht. Bitte später noch einmal versuchen.'
-                    : /app-?check|recaptcha|401|403/i.test(info) ? 'Firebase hat die Anfrage abgelehnt. Bitte App Check und AI Logic in der Firebase-Konsole prüfen.'
-                    : 'Die KI ist gerade nicht erreichbar. Bitte noch einmal versuchen.', true);
+                setAiStatus(describeAiError(e), true);
             } finally {
                 if (runId === aiRunId) setAiBusy(false);
             }
