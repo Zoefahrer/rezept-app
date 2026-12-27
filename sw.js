@@ -1,7 +1,8 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v31';
+const VERSION = 'v32';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
+const EXPIRY = 'gourmetchef-haltbarkeit';
 const MAX_PHOTOS = 300;
 const FILES = ['./', 'app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
     'schrift.woff2', 'schrift-ext.woff2', 'symbole.woff2', 'symbole-duenn.woff2',
@@ -19,7 +20,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
     event.waitUntil((async () => {
         for (const name of await caches.keys()) {
-            if (name.startsWith('gourmetchef-') && name !== APP && name !== PHOTOS) await caches.delete(name);
+            if (name.startsWith('gourmetchef-') && name !== APP && name !== PHOTOS && name !== EXPIRY) await caches.delete(name);
         }
         await self.clients.claim();
     })());
@@ -67,4 +68,39 @@ self.addEventListener('fetch', event => {
     } else if (url.origin === self.location.origin) {
         event.respondWith(caches.open(APP).then(c => c.match(request.url)).then(saved => saved || fetch(request)));
     }
+});
+
+// ---------- Erinnerung an die Haltbarkeit ----------
+// Die App legt die Liste bereit, das Gerät weckt diesen Dienst ab und zu auf.
+// Je Produkt höchstens zwei Meldungen: einmal zur Vorwarnung, einmal am letzten Tag.
+async function checkExpiry() {
+    if (!(await caches.has(EXPIRY)) || Notification.permission !== 'granted') return;
+    const cache = await caches.open(EXPIRY);
+    const read = async (name, empty) => { const r = await cache.match(name); return r ? r.json() : empty; };
+    const { lead, items } = await read('liste.json', { lead: 3, items: [] }), told = await read('gemeldet.json', {});
+    const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const due = items.map(x => ({ ...x, days: Math.round((Date.parse(x.best) - today) / 864e5) })).filter(x => x.days <= lead).sort((a, b) => a.days - b.days);
+    const mark = x => x.best + (x.days <= 0 ? ' heute' : ' bald');
+    const fresh = due.filter(x => told[x.id] !== mark(x));
+    if (!fresh.length) return;
+    const when = d => d < 0 ? 'abgelaufen' : d === 0 ? 'nur noch heute' : d === 1 ? 'bis morgen' : `noch ${d} Tage`;
+    await self.registration.showNotification(fresh.length === 1 ? 'Bald aufbrauchen' : `${fresh.length} Produkte bald aufbrauchen`, {
+        body: fresh.slice(0, 5).map(x => `${x.name}: ${when(x.days)}`).join('\n') + (fresh.length > 5 ? '\n…' : ''),
+        icon: 'icon-192.png', tag: 'haltbarkeit', renotify: true, lang: 'de'
+    });
+    await cache.put('gemeldet.json', new Response(JSON.stringify(Object.fromEntries(due.map(x => [x.id, mark(x)])))));
+}
+
+self.addEventListener('periodicsync', event => {
+    if (event.tag === 'haltbarkeit') event.waitUntil(checkExpiry());
+});
+
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const open = (await self.clients.matchAll({ type: 'window' }))[0];
+        if (!open) return self.clients.openWindow('./?ansicht=vorrat');
+        open.postMessage('vorrat');
+        return open.focus();
+    })());
 });
