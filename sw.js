@@ -1,5 +1,5 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v33';
+const VERSION = 'v34';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
 const EXPIRY = 'gourmetchef-haltbarkeit';
