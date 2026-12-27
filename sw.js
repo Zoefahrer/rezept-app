@@ -1,10 +1,11 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v34';
+const VERSION = 'v35';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
 const EXPIRY = 'gourmetchef-haltbarkeit';
 const MAX_PHOTOS = 300;
-const FILES = ['./', 'app.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+// ?v= sorgt dafür, dass nach einem Update nie die alte Gestaltung zur neuen Seite geladen wird
+const FILES = ['./', 'app.css?' + VERSION.replace('v', 'v='), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
     'schrift.woff2', 'schrift-ext.woff2', 'symbole.woff2', 'symbole-duenn.woff2',
     'firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
 const PHOTO_HOSTS = ['thumb.wikimedia.org', 'upload.wikimedia.org', 'images.unsplash.com'];

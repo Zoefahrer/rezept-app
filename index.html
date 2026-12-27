@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css">
+    <link rel="stylesheet" href="app.css?v=35">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -354,8 +354,9 @@
                         <div class="absolute inset-0 bg-gradient-to-t from-slateDark/80 via-slateDark/20 to-transparent"></div>
                         <div class="absolute bottom-6 left-6 right-6 text-white">
                             <h1 id="detail-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-2 drop-shadow-md"></h1>
-                            <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold text-gray-200">
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-gray-200">
                                 <span class="flex items-center gap-1.5"><i class="fa-regular fa-clock text-amber-400"></i> <span id="detail-time">0 Min.</span></span>
+                                <span id="detail-bake" class="hidden items-center gap-1.5"><i class="fa-solid fa-fire-burner text-amber-400"></i> <span id="detail-bake-text"></span></span>
                                 <span id="detail-oven" class="hidden items-center gap-1.5"><i class="fa-solid fa-temperature-high text-amber-400"></i> <span id="detail-oven-text"></span></span>
                                 <span id="detail-tags"></span>
                             </div>
@@ -430,7 +431,7 @@
                             </div>
                             <div id="oven-bar" class="hidden sticky top-16 sm:top-20 z-10 -mx-2 px-4 py-2.5 rounded-2xl bg-orange-50 border border-orange-200 flex items-center gap-3">
                                 <i class="fa-solid fa-temperature-high text-xl text-cooking" aria-hidden="true"></i>
-                                <div class="min-w-0"><p id="oven-main" class="text-base font-extrabold"></p><p id="oven-more" class="text-xs font-semibold text-slateMuted"></p></div>
+                                <div class="min-w-0"><p id="oven-main" class="text-base font-extrabold"></p><p id="oven-bake" class="text-sm font-bold"></p><p id="oven-more" class="text-xs font-semibold text-slateMuted"></p></div>
                             </div>
                             <div id="detail-instructions-list" class="space-y-4"></div>
                         </div>
@@ -485,7 +486,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 34</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 35</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -590,7 +591,7 @@
                         </fieldset>
 
                         <div>
-                            <label class="block text-xs font-extrabold uppercase text-slateDark mb-1">Zubereitungszeit (Minuten) *</label>
+                            <label class="block text-xs font-extrabold uppercase text-slateDark mb-1">Gesamtzeit (Minuten) *</label>
                             <input type="number" id="form-time" required min="1" placeholder="30" 
                                    class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none">
                         </div>
@@ -608,7 +609,8 @@
                                 <input type="text" id="form-oven-temp" inputmode="numeric" maxlength="7" aria-label="Temperatur in Grad Celsius" placeholder="180" oninput="ovenTouched = true; showOvenNote()" class="w-24 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-center focus:bg-white focus:outline-none">
                                 <span class="text-sm font-bold">°C</span>
                             </div>
-                            <p class="mt-1 text-[11px] text-slateMuted">Wird aus der Anleitung übernommen, wenn die Temperatur dort steht.</p>
+                            <label class="mt-2 flex items-center gap-2 text-sm font-semibold"><span class="flex-1">Backzeit ohne Vorheizen</span><input type="text" id="form-bake" inputmode="numeric" maxlength="7" placeholder="50-65" oninput="bakeTouched = true" class="w-24 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold text-center focus:bg-white focus:outline-none">Min.</label>
+                            <p class="mt-1 text-[11px] text-slateMuted">Temperatur und Backzeit werden aus der Anleitung übernommen, wenn sie dort stehen.</p>
                             <p id="oven-note" role="status" class="hidden mt-1 text-xs font-semibold text-amber-700"></p>
                         </div>
 
@@ -1431,6 +1433,36 @@
             return { mode, temp: first.temp, max: first.max, other: other ? { mode: other.mode, temp: other.temp, max: other.max } : null, later: later ? { step: later.step, temp: later.temp, max: later.max, mode: later.mode } : null };
         }
 
+        // Reine Zeit im Ofen aus der Anleitung, mehrere Abschnitte werden zusammengezählt
+        function detectBake(steps) {
+            const lines = (steps || []).map(String), all = lines.join(' ');
+            if (!/ofen|backrohr|unterhitze|umluft|hei(?:ß|ss)luft|\d\s*°/i.test(all) || /fritteuse|airfryer|waffeleisen/i.test(all)) return { bake: 0, bakeMax: 0 };
+            let bake = 0, bakeMax = 0;
+            lines.forEach(line => line.replace(/\([^)]*\)/g, ' ').split(/[.!?;]\s+(?=[A-ZÄÖÜ])/).forEach(text => {
+                if (!/ofen|backrohr|schiene|grill|(^|[^a-zäöüß])(an|aus|auf|über|blind|fertig|weiter|durch|vor|ge)*(ge)?back(en|t)(?![a-zäöüß])/i.test(text) || /pfanne|topf|fritt|(^|[^a-zäöüß])(öl|fett)\s+(auf|bei)/i.test(text)) return;
+                text.split(/,\s|;\s|\s(?:und|dann|danach|anschließend)\s/i).forEach(part => {
+                    if (/^\s*oder\s|vorheiz|kühl|ruh|rast|geh(en|t)|ziehen|rühr|knet|koch|köchel|brat|dünst|quell|stehen|auftau|schlagen|marinier/i.test(part)) return;
+                    const pattern = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|bis(?:\s+zu)?)\s*(\d+(?:[.,]\d+)?))?\s*-?\s*(min(?:uten?)?|std|stunden?|h)(?![a-zäöüß])/gi;
+                    for (const m of part.matchAll(pattern)) {
+                        if (/(nach|letzten?|ersten?|vor|alle)\s+(?:(?:ca\.?|etwa|rund)\s+)?$/i.test(part.slice(0, m.index))) continue;
+                        const unit = /^m/i.test(m[3]) ? 1 : 60, low = parseFloat(m[1].replace(',', '.')) * unit, high = m[2] ? parseFloat(m[2].replace(',', '.')) * unit : low;
+                        bake += low;
+                        bakeMax += Math.max(low, high);
+                    }
+                });
+            }));
+            return cleanBake({ bake, bakeMax });
+        }
+
+        function cleanBake(o) {
+            const number = v => v >= 1 && v <= 1440 ? Math.round(v) : 0, bake = number(Number(o?.bake)), max = number(Number(o?.bakeMax));
+            return { bake, bakeMax: bake && max > bake ? max : 0 };
+        }
+        const bakeText = o => !o?.bake ? '' : !o.bakeMax ? bookTime(o.bake) : o.bake >= 120 && !(o.bake % 60) && !(o.bakeMax % 60) ? `${o.bake / 60}–${o.bakeMax / 60} Std.` : `${o.bake}–${o.bakeMax} Min.`;
+        const bakeOf = r => r?.oven && r.oven.bake !== undefined ? cleanBake(r.oven) : detectBake(r?.instructions);
+        const needsPreheat = r => /vor(ge)?heiz/i.test((r?.instructions || []).join(' '));
+        const bakeLabel = r => { const t = bakeText(bakeOf(r)); return t ? `Backzeit ${t}${needsPreheat(r) ? ' (+ Vorheizen)' : ''}` : ''; };
+
         const ovenOf = r => r?.oven ? cleanOven(r.oven) : detectOven(r?.instructions);
         const ovenText = o => !o ? '' : [o.temp ? degrees(o.temp, o.max) : '', OVEN_MODES[o.mode] || ''].filter(Boolean).join(' ');
 
@@ -1443,20 +1475,31 @@
         }
 
         function renderOven(recipe) {
-            const oven = ovenOf(recipe), text = ovenText(oven);
+            const oven = ovenOf(recipe), text = ovenText(oven), bake = bakeLabel(recipe);
+            document.getElementById('detail-bake').classList.toggle('hidden', !bake);
+            document.getElementById('detail-bake').classList.toggle('flex', !!bake);
+            document.getElementById('detail-bake-text').textContent = bake;
+            document.getElementById('oven-bake').textContent = bake;
+            document.getElementById('oven-main').textContent = text;
             document.getElementById('detail-oven').classList.toggle('hidden', !text);
             document.getElementById('detail-oven').classList.toggle('flex', !!text);
-            document.getElementById('oven-bar').classList.toggle('hidden', !text);
+            document.getElementById('oven-bar').classList.toggle('hidden', !text && !bake);
+            document.getElementById('oven-more').classList.add('hidden');
             if (!text) return;
             document.getElementById('detail-oven-text').textContent = text;
-            document.getElementById('oven-main').textContent = text;
             const more = [otherOven(oven), oven.later ? `In Schritt ${oven.later.step}: ${ovenText(oven.later)}` : ''].filter(Boolean);
             document.getElementById('oven-more').textContent = more.join(' · ');
             document.getElementById('oven-more').classList.toggle('hidden', !more.length);
         }
 
         // Im Formular füllt sich das Feld aus der Anleitung, bis man es selbst ändert
-        let ovenTouched = false;
+        let ovenTouched = false, bakeTouched = false;
+        const readBake = () => { const m = /(\d+)(?:\D+(\d+))?/.exec(document.getElementById('form-bake').value) || []; return cleanBake({ bake: +m[1], bakeMax: +m[2] }); };
+        const sameBake = (a, b) => a.bake === b.bake && a.bakeMax === b.bakeMax;
+        function writeBake(o, touched) {
+            bakeTouched = touched;
+            document.getElementById('form-bake').value = !o.bake ? '' : o.bakeMax ? `${o.bake}-${o.bakeMax}` : o.bake;
+        }
         const formSteps = () => document.getElementById('form-instructions').value.split('\n');
         const readOven = () => { const m = /(\d+)(?:\D+(\d+))?/.exec(document.getElementById('form-oven-temp').value) || []; return cleanOven({ mode: document.getElementById('form-oven').value, temp: +m[1], max: +m[2] }); };
         function writeOven(o, touched) {
@@ -1466,7 +1509,8 @@
             showOvenNote();
         }
         function ovenFromText(always = false) {
-            const auto = detectOven(formSteps());
+            const auto = detectOven(formSteps()), time = detectBake(formSteps());
+            if (!bakeTouched || always && time.bake) writeBake(time, false);
             if (!ovenTouched || always && auto) writeOven(auto, false); else showOvenNote();
         }
         function showOvenNote() {
@@ -1483,7 +1527,7 @@
             currentServingsScale = recipe.servings || 4;
 
             document.getElementById('detail-title').textContent = recipe.title;
-            document.getElementById('detail-time').textContent = `${recipe.time || 30} Min.`;
+            document.getElementById('detail-time').textContent = `${bookTime(recipe.time)}${bakeLabel(recipe) ? ' gesamt' : ''}`;
             document.getElementById('detail-trial').classList.toggle('hidden', !recipe.trial);
             document.getElementById('detail-tags').textContent = [recipe.subcategory, ...dietBadges(recipe)].filter(Boolean).join(' · ');
             const detailImage = document.getElementById('detail-image');
@@ -1781,6 +1825,7 @@
             document.getElementById('manual-recipe-form').reset();
             updateFormSubcategories();
             writeOven(null, false);
+            writeBake({}, false);
             resetAiPanel();
             resetImagePicker(null);
             resetAmounts();
@@ -1821,7 +1866,9 @@
             document.getElementById('form-image').value = isOwnPhoto(picture) ? '' : picture;
             document.getElementById('form-ingredients').value = (recipe.ingredients || []).join('\n');
             document.getElementById('form-instructions').value = (recipe.instructions || []).join('\n');
-            writeOven(ovenOf(recipe), !!recipe.oven);
+            const steps = recipe.instructions || [];
+            writeOven(ovenOf(recipe), !!recipe.oven && !sameOven(cleanOven(recipe.oven), detectOven(steps)));
+            writeBake(bakeOf(recipe), !sameBake(bakeOf(recipe), detectBake(steps)));
             resetAiPanel('change');
             resetImagePicker(recipe.imageCredit || null, isOwnPhoto(picture) ? picture : '');
             resetAmounts();
@@ -1854,7 +1901,9 @@
 
             const typed = document.getElementById('form-oven-temp').value.trim(), oven = readOven();
             if (typed && !oven.temp) { showToast('Temperatur bitte als Zahl eintragen, z.B. 180.'); return; }
-            if (!sameOven(oven, detectOven(recipeData.instructions))) recipeData.oven = oven;
+            const bakeTyped = document.getElementById('form-bake').value.trim(), bake = readBake();
+            if (bakeTyped && !bake.bake) { showToast('Backzeit bitte in Minuten eintragen, z.B. 45 oder 50-65.'); return; }
+            if (!sameOven(oven, detectOven(recipeData.instructions)) || !sameBake(bake, detectBake(recipeData.instructions))) recipeData.oven = { ...oven, ...bake };
 
             const unsure = [recipeData.title, ...recipeData.ingredients, ...recipeData.instructions].filter(t => t.includes('[?]')).length;
             if (unsure && !confirm(`${unsure === 1 ? 'Eine Stelle ist' : unsure + ' Stellen sind'} noch mit [?] markiert, weil die KI sie nicht sicher lesen konnte. Trotzdem speichern?`)) return;
@@ -2419,7 +2468,7 @@
             chooseSubcategory(values.subcategory);
             Object.entries(FORM_FIELDS).forEach(([k, id]) => { document.getElementById('form-' + id).value = values[k]; });
             resetAmounts();
-            if (values.oven) writeOven(values.oven, values.ovenTouched); else ovenFromText(true);
+            if (values.bakeField) { writeOven(values.oven, values.ovenTouched); writeBake(values.bakeField, values.bakeTouched); } else ovenFromText(true);
         }
 
         // Selbst verglichen statt die KI zu fragen: So fällt auch auf, was sie ungefragt geändert hat
@@ -2451,7 +2500,7 @@
             if (!changes.length) throw aiError('Die KI hat keine Änderung verstanden. Bitte noch einmal sagen, was anders werden soll.');
             // „Glutenfrei“ und „Laktosefrei“ gelten nach neuen Zutaten nicht mehr ungeprüft
             const free = readFree(), recheck = free.length && before.ingredients !== after.ingredients;
-            formBeforeChange = { ...before, free, oven: readOven(), ovenTouched };
+            formBeforeChange = { ...before, free, oven: readOven(), ovenTouched, bakeField: readBake(), bakeTouched };
             writeForm(after);
             if (recheck) { writeFree([]); recipe.missing.push(`${free.map(f => FREE_FROM[f]).join(' und ')} bitte neu prüfen und wieder ankreuzen`); }
             discardRecording();
@@ -2619,7 +2668,7 @@ Regeln:
 - Eigenständige Marinaden, Soßen, Dressings, Pestos und Dips gehören zu sossen (Dressings und Pestos als Soßen). Ein Gericht mit Soße, z.B. Nudeln mit Tomatensoße, bleibt bei kochen.
 - Nimm die Unterkategorie nach dem Gang (Vorspeise, Hauptspeise, Nachspeise …), Schnell & Einfach nur, wenn keine andere passt.
 - diet: "vegan" (nichts vom Tier, auch kein Honig), "vegetarisch" (mit Ei, Milchprodukten oder Honig) oder "fleisch" (mit Fleisch, Fisch, Meeresfrüchten, Gelatine oder Fleischbrühe).
-- time ist die gesamte Zeit in Minuten, servings die Zahl der Portionen, beides als ganze Zahl.
+- time ist die gesamte Zeit in Minuten, also Vorbereitung und Backzeit zusammen, servings die Zahl der Portionen, beides als ganze Zahl.
 - ingredients: eine Zutat pro Eintrag, Menge zuerst, z.B. "400 g Mehl Type 405", "2 EL Olivenöl".
 - instructions: kurze, klare Schritte in eigenen Worten, ohne Nummerierung. Temperaturen und Garzeiten vollständig übernehmen, beim Backofen mit Ofenart, z.B. "Backofen auf 180 °C Ober-/Unterhitze vorheizen". Ist die Ofenart nicht genannt, nicht raten, sondern in missing erwähnen.
 - Nenne in missing kurz, was in der Quelle fehlt oder unleserlich ist und was du geschätzt hast. Sonst leere Liste.
@@ -2678,7 +2727,7 @@ Regeln:
             document.getElementById('form-servings').value = recipe.servings;
             document.getElementById('form-ingredients').value = recipe.ingredients.join('\n');
             document.getElementById('form-instructions').value = recipe.instructions.join('\n');
-            ovenTouched = false;
+            ovenTouched = bakeTouched = false;
             ovenFromText();
             resetAmounts();
             markChosenImage();
@@ -4237,7 +4286,7 @@ Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings
                     request = [buildAiPrompt(`Ändere das folgende Rezept so, wie es ${voiceBlob ? 'in der Aufnahme gesagt wird (Deutsch, eventuell Dialekt)' + (wish ? ' und im Änderungswunsch steht' : '') : 'im Änderungswunsch steht'}.
 
 REZEPT:
-${JSON.stringify({ ...before, ...(ovenTouched && ovenText(readOven()) ? { backofen: ovenText(readOven()) } : {}), ingredients: lines(before.ingredients), instructions: lines(before.instructions) })}
+${JSON.stringify({ ...before, ...(ovenTouched && ovenText(readOven()) ? { backofen: ovenText(readOven()) } : {}), ...(bakeTouched && readBake().bake ? { backzeit: bakeText(readBake()) } : {}), ingredients: lines(before.ingredients), instructions: lines(before.instructions) })}
 ENDE DES REZEPTS
 ${!wish ? '' : `\nÄNDERUNGSWUNSCH:\n${wish}\nENDE DES ÄNDERUNGSWUNSCHS\n`}
 - Gib das vollständige geänderte Rezept zurück. Alles, was nicht betroffen ist, bleibt Wort für Wort und in derselben Reihenfolge gleich, auch Titel und Kategorie.
@@ -4638,7 +4687,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 image, imageCredit: image && r.imageCredit ? { text: text(r.imageCredit.text, 200), url: text(r.imageCredit.url, 500) } : null,
                 ingredients: list(r?.ingredients), instructions: list(r?.instructions), isFavorite: false
             };
-            if (r?.oven && typeof r.oven === 'object') clean.oven = cleanOven(r.oven);
+            if (r?.oven && typeof r.oven === 'object') clean.oven = { ...cleanOven(r.oven), ...(r.oven.bake !== undefined ? cleanBake(r.oven) : {}) };
             const n = r?.nutrition;
             if (n && n.key === ingredientsKey(clean)) {
                 clean.nutrition = { key: n.key };
@@ -4902,7 +4951,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 <section class="book-page" id="buch-${number.get(r)}">
                     ${realImage(r) ? `<img class="book-photo" src="${esc(realImage(r))}" alt="" onerror="this.remove()">` : ''}
                     <h2>${number.get(r)}. ${esc(r.title)}</h2>
-                    <p class="book-meta">${bookTime(r.time)} · ${esc(r.servings || 4)} ${Number(r.servings) === 1 ? 'Portion' : 'Portionen'}${ovenText(ovenOf(r)) ? ' · ' + ovenText(ovenOf(r)) : ''}${[r.subcategory, ...dietBadges(r)].filter(Boolean).map(t => ' · ' + esc(t)).join('')}</p>
+                    <p class="book-meta">${bookTime(r.time)} · ${esc(r.servings || 4)} ${Number(r.servings) === 1 ? 'Portion' : 'Portionen'}${[bakeLabel(r), ovenText(ovenOf(r))].filter(Boolean).map(t => ' · ' + t).join('')}${[r.subcategory, ...dietBadges(r)].filter(Boolean).map(t => ' · ' + esc(t)).join('')}</p>
                     ${bookNutrition(r)}
                     <div class="book-cols">
                         <div><h3>Zutaten</h3><ul class="book-ingredients">${(r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
