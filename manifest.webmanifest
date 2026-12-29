@@ -1,8 +1,8 @@
 {
   "id": "/rezept-app/",
-  "name": "GourmetChef – Meine Rezeptwelt",
-  "short_name": "GourmetChef",
-  "description": "Rezepte sammeln, mit KI erstellen, offline nachkochen und als Kochbuch drucken.",
+  "name": "Schmauskammer – Rezepte und Vorrat",
+  "short_name": "Schmauskammer",
+  "description": "Rezepte sammeln, Vorrat und Woche planen, offline nachkochen und als Kochbuch drucken.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
