@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=38">
+    <link rel="stylesheet" href="app.css?v=39">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -342,6 +342,7 @@
                 <div id="expiry-box" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-5">
                     <h2 class="font-extrabold text-base mb-1">Bald aufbrauchen</h2>
                     <div id="expiry-list" class="divide-y divide-amber-200"></div>
+                    <p id="expiry-guess" class="hidden mt-2 text-xs font-medium text-slateMuted">„Geschätzt“ ist nur ein Richtwert. Es gilt das Datum auf der Packung.</p>
                     <p id="expiry-note" class="hidden mt-2 text-xs font-medium text-slateMuted">„Mindestens haltbar bis“: oft noch gut, bitte ansehen, riechen und probieren. „Zu verbrauchen bis“, z.B. bei Hackfleisch: danach nicht mehr essen.</p>
                     <button type="button" id="expiry-cook" onclick="openPantry()" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-carrot mr-2"></i>Etwas daraus kochen</button>
                 </div>
@@ -519,7 +520,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 38</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 39</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -847,7 +848,7 @@
             </div>
             <label class="block text-sm font-bold">Produkt<input type="text" id="larder-name" required maxlength="60" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
             <label class="block text-sm font-bold">Menge<input type="text" id="larder-amount" maxlength="30" placeholder="z.B. 500 g, 2 Dosen, 1 l" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
-            <label class="block text-sm font-bold">Haltbar bis<input type="date" id="larder-best" min="2020-01-01" max="2099-12-31" class="mt-1 block w-full h-11 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
+            <label class="block text-sm font-bold">Haltbar bis<input type="date" id="larder-best" min="2020-01-01" max="2099-12-31" class="mt-1 block w-full h-11 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"><span id="larder-guess" class="hidden block mt-1 text-xs font-medium text-amber-700">Geschätzt. Bitte auf der Packung nachsehen und das Datum ändern.</span></label>
             <label class="block text-sm font-bold">Bereich<select id="larder-group" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></select></label>
             <div class="flex gap-2">
                 <button type="button" onclick="deleteLarderItem()" class="px-4 py-2.5 rounded-xl border border-gray-200 text-rose-600 text-sm font-bold">Entfernen</button>
@@ -943,6 +944,7 @@
                         <button type="button" onclick="chooseAllReceipt(true)" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">Alle auswählen</button>
                         <button type="button" onclick="chooseAllReceipt(false)" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold">Keine</button>
                     </div>
+                    <label id="receipt-guess-box" class="flex items-start gap-2 mt-3 text-sm font-semibold"><input type="checkbox" id="receipt-guess" onchange="toggleGuess(this.checked)" class="h-5 w-5 rounded flex-shrink-0"><span>Haltbarkeit schätzen<span class="block text-xs font-medium text-slateMuted">Richtwerte für ungeöffnete Frischware im Kühlschrank. Es gilt immer das Datum auf der Packung, vor allem bei Fleisch und Fisch.</span></span></label>
                 </div>
                 <div id="receipt-items" class="divide-y divide-gray-100"></div>
                 <p id="receipt-privacy" class="text-[11px] text-slateMuted">Das Foto geht zum Auslesen an die KI von Google. Gespeichert werden nur die Produkte. Kartendaten auf dem Bon kannst du vorher umknicken.</p>
@@ -3460,7 +3462,7 @@ Regeln:
                 take = Math.round((take - part) * 100) / 100;
                 const n = Math.round((data.n - part) * 100) / 100;
                 changes[id] = n > 0 ? { ...data, n } : null;
-                used.push({ name: data.name, n: Math.round(part * 100) / 100, unit: data.unit, group: data.group, best: data.best });
+                used.push({ name: data.name, n: Math.round(part * 100) / 100, unit: data.unit, group: data.group, best: data.best, ...(data.guess ? { guess: true } : {}) });
             });
             return { changes, used };
         }
@@ -3479,8 +3481,9 @@ Regeln:
             const box = document.getElementById('expiry-box');
             box.classList.toggle('hidden', !n);
             if (!n) return;
-            document.getElementById('expiry-list').innerHTML = soon.map(x => `<button type="button" onclick="editLarderItem('${safeId(x.id)}')" class="w-full flex items-baseline justify-between gap-3 py-1.5 text-left text-sm"><span class="min-w-0 break-words font-semibold">${esc(x.name)}${x.n === null ? '' : ` <span class="text-xs text-slateMuted">${esc(formatAmount(x))}</span>`}</span><span class="flex-shrink-0 text-xs ${bestColor(x.best)}">${bestText(x.best)}</span></button>`).join('');
+            document.getElementById('expiry-list').innerHTML = soon.map(x => `<button type="button" onclick="editLarderItem('${safeId(x.id)}')" class="w-full flex items-baseline justify-between gap-3 py-1.5 text-left text-sm"><span class="min-w-0 break-words font-semibold">${esc(x.name)}${x.n === null ? '' : ` <span class="text-xs text-slateMuted">${esc(formatAmount(x))}</span>`}</span><span class="flex-shrink-0 text-xs ${bestColor(x.best)}">${bestLabel(x)}</span></button>`).join('');
             document.getElementById('expiry-note').classList.toggle('hidden', !gone);
+            document.getElementById('expiry-guess').classList.toggle('hidden', !soon.some(x => x.guess));
             document.getElementById('expiry-cook').classList.toggle('hidden', !soon.some(x => x.group !== 'Haushalt' && daysLeft(x.best) >= 0));
         }
         function expiryLater() { writeSetting(EXPIRY_LATER, todayKey()); renderExpiry(); }
@@ -3492,7 +3495,7 @@ Regeln:
         async function shareExpiry() {
             if (!remindOn()) return;
             try {
-                const list = { lead: leadDays(), items: larder.filter(x => x.best).map(({ id, name, best }) => ({ id, name, best })) };
+                const list = { lead: leadDays(), items: larder.filter(x => x.best).map(({ id, name, best, guess }) => ({ id, name: name + (guess ? ' (geschätzt)' : ''), best })) };
                 await (await caches.open(EXPIRY_CACHE)).put('liste.json', new Response(JSON.stringify(list)));
             } catch (e) { console.error('Erinnerung:', e); }
         }
@@ -3566,7 +3569,7 @@ Regeln:
             const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
             const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GourmetChef//Haltbarkeit//DE', ...items.flatMap(x => [
                 'BEGIN:VEVENT', `UID:${x.id.replace(/[^\w-]/g, '')}@gourmetchef`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day(x.best)}`, `DTEND;VALUE=DATE:${day(next(x.best))}`,
-                `SUMMARY:${plain(x.name)} haltbar bis heute`, 'TRANSP:TRANSPARENT',
+                `SUMMARY:${plain(x.name)} haltbar bis ${x.guess ? 'etwa ' : ''}heute`, 'TRANSP:TRANSPARENT',
                 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${plain(x.name)} bald aufbrauchen`, `TRIGGER:-P${leadDays() - 1}DT15H`, 'END:VALARM', 'END:VEVENT'
             ]), 'END:VCALENDAR'];
             // Zeilen dürfen höchstens 75 Byte lang sein
@@ -3599,7 +3602,7 @@ Regeln:
         function setLarder(items) {
             larder = Object.entries(items || {}).filter(([, x]) => x && x.name).map(([id, x]) => ({
                 id, name: String(x.name), n: typeof x.n === 'number' ? x.n : null, unit: String(x.unit || ''),
-                group: LARDER_GROUPS.includes(x.group) ? x.group : guessGroup(String(x.name)), at: Number(x.at) || 0, best: validDate(x.best)
+                group: LARDER_GROUPS.includes(x.group) ? x.group : guessGroup(String(x.name)), at: Number(x.at) || 0, best: validDate(x.best), guess: x.guess === true && !!validDate(x.best)
             })).sort((a, b) => a.name.localeCompare(b.name, 'de') || byDate(a, b));
             renderLarder();
             shareExpiry();
@@ -3611,6 +3614,59 @@ Regeln:
             saveStock({ pantry: changes });
         }
 
+        // Übliche Haltbarkeit nach dem Einkauf in Tagen, eher vorsichtig. Die erste passende Zeile gilt.
+        // 0 = keine Schätzung: hält lange, oder es kommt ganz auf die Packung an.
+        const SHELF_LIFE = [
+            [0, /\btk\b|tiefkühl|tiefgekühl|gefroren|dose|konserve|glas\b|getrocknet|trocken(?!en)|passiert|stückig|tomatenmark|ketchup|pulver|brühe|gewürz|chips|essig|konfitüre|marmelade|gelee|mus\b|\böl(?![a-z])|[a-zäöüß]öl\b|eingelegt|sirup|schokolade|kakao|bonbon|gummi|riegel|keks|knäcke|zwieback|nudel|spaghetti|h-milch|haltbare milch|hafermilch|haferdrink|sojamilch|mandelmilch|kokosmilch|kondensmilch|erdnussbutter|babynahrung|tiernahrung|hundefutter|katzenfutter|\bsenf\b|mayonnaise|likör|eiscreme|\beis\b|fischstäb|saft\b|püree|klöße|knödel|kidney|kaffee|weiße bohnen|linsen|\btee|tee\b/],
+            [3, /kartoffelsalat|nudelsalat|feinkostsalat|fleischsalat|wurstsalat|krautsalat/], [7, /mettwurst/], [1, /hackfleisch|hack\b|gehacktes|mett\b|tatar/],
+            [5, /kass?eler/],
+            [7, /schinken|aufschnitt|lyoner|mortadella|leberwurst|fleischwurst|bierschinken|teewurst|gelbwurst/],
+            [14, /würstchen|wiener|bockwurst|frankfurter|speck|bacon/], [21, /salami|cabanossi|landjäger/], [3, /bratwurst/], [7, /wurst/],
+            [10, /räucherlachs|geräuchert|matjes/], [1, /fisch|lachs|forelle|kabeljau|seelachs|garnele|muschel|filet vom fisch/],
+            [2, /hähnchen|huhn|hühner|geflügel|pute|truthahn|\bente\b/], [3, /fleisch|steak|schnitzel|gulasch|braten|rouladen|kotelett|filet|rind|schwein|\blamm/],
+            [28, /parmesan|hartkäse|grana/], [21, /frischkäse|feta|hirtenkäse|kräuterbutter/], [10, /mozzarella|camembert|brie\b|buttermilch|kefir/], [14, /käse|gouda|edamer|emmentaler/],
+            [14, /joghurt|jogurt|skyr|sahne|schmand|crème fraîche|creme fraiche|tofu|pudding/], [10, /quark/], [30, /butter|margarine/], [7, /milch/], [21, /\beier\b|\bei\b|freilandeier|bio-eier/], [10, /\bhefe\b/],
+            [7, /toast|sandwich/], [2, /brötchen|semmel|baguette|croissant|laugen|brezel/], [4, /brot/], [3, /kuchen|torte|muffin|berliner/],
+            [6, /gurke/], [3, /salat|rucola|spinat|himbeere|erdbeere|brombeere|spargel/], [4, /pilz|champignon|pfifferling|basilikum|petersilie|schnittlauch|kräuter|koriander|dill|avocado|pfirsich|nektarine|kirsche|aprikose/],
+            [5, /banane|traube|heidelbeere|blaubeere|johannisbeere|brokkoli|blumenkohl|mango|ananas|melone|bohne|zuckerschote/], [6, /tomate|zucchini|aubergine|pflaume|zwetschge/], [7, /paprika|birne|lauch|porree|radieschen|frühlingszwiebel|kiwi/],
+            [14, /möhre|karotte|kohlrabi|rosenkohl|wirsing|weißkohl|rotkohl|chinakohl|sellerie|orange|mandarine|clementine|zitrone|limette|grapefruit|pastinake|rote bete/],
+            [21, /apfel|äpfel|ingwer|kartoffel/], [30, /zwiebel|schalotte|knoblauch|kürbis/]
+        ];
+        const GUESS_OFF = 'gourmetchef_ohne_schaetzung';
+        function guessBest(name, group, from = todayKey()) {
+            if (['Haushalt', 'Tiefkühler', 'Getränke'].includes(group)) return '';
+            const days = (SHELF_LIFE.find(([, test]) => test.test(name.toLowerCase())) || [0])[0];
+            return days ? new Date(Date.parse(from) + days * 864e5).toISOString().slice(0, 10) : '';
+        }
+        const bestLabel = x => bestText(x.best) + (x.guess ? ' (geschätzt)' : '');
+
+        // Im Prüffenster nach Kassenbon, Sprache oder Einkaufsliste
+        let receiptBought = '';
+        function guessItem(x) {
+            if (x.take || x.dated || (x.best && !x.guess)) return;
+            x.best = readSetting(GUESS_OFF) ? '' : guessBest(x.name, x.group, receiptBought || todayKey());
+            x.guess = !!x.best;
+        }
+        // Nur die eine Zeile ändern: Ein Neuzeichnen würde mitten im Tippen das Feld verlieren
+        function showGuess(i) {
+            document.getElementById('best-' + i).value = receiptItems[i].best || '';
+            document.getElementById('guess-' + i).classList.toggle('hidden', !receiptItems[i].guess);
+        }
+        function setReceiptDate(i, value) {
+            Object.assign(receiptItems[i], { best: value, guess: false, dated: true });
+            document.getElementById('guess-' + i).classList.add('hidden');
+        }
+        function renameReceiptItem(i) {
+            if (receiptItems[i].take) return;
+            guessItem(receiptItems[i]);
+            showGuess(i);
+        }
+        function toggleGuess(on) {
+            writeSetting(GUESS_OFF, on ? null : 'ja');
+            receiptItems.forEach(guessItem);
+            renderReceipt();
+        }
+
         // Gleiche Produkte mit gleicher Einheit und gleichem Haltbarkeitsdatum werden zusammengezählt
         function addToLarder(products) { changeLarder(larderAdditions(products)); }
         function larderAdditions(products) {
@@ -3619,10 +3675,12 @@ Regeln:
                 const same = x => x.name.toLowerCase() === p.name.toLowerCase();
                 const best = validDate(p.best), fits = x => x.best === best && (x.n === null || p.n === null || x.unit === p.unit);
                 let target = items.find(x => stockKey(x) === p.stockId && fits(x)) || items.find(x => same(x) && fits(x));
+                const guess = !!best && p.guess === true;
                 if (target) {
+                    target.guess = target.guess && guess;
                     if (p.n !== null) { target.unit = p.unit; target.n = (target.n || 0) + p.n; }
                 } else {
-                    target = { id: `v${now.toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`, name: p.name.slice(0, 60), n: p.n, unit: p.unit, group: p.group || guessGroup(p.name), best };
+                    target = { id: `v${now.toString(36)}${i}${Math.random().toString(36).slice(2, 5)}`, name: p.name.slice(0, 60), n: p.n, unit: p.unit, group: p.group || guessGroup(p.name), best, guess };
                     items.push(target);
                 }
                 const { id, ...data } = { ...target, at: now };
@@ -3645,7 +3703,7 @@ Regeln:
                 return !items.length ? '' : `<div class="bg-white rounded-3xl p-4 shadow-soft border border-gray-100">
                     <h2 class="font-extrabold text-sm px-2 pb-1">${esc(group)} <span class="font-semibold text-slateMuted">${items.length}</span></h2>
                     ${items.map(x => `<div class="flex items-center gap-2 py-1.5 px-2 border-t border-gray-100">
-                        <button type="button" onclick="editLarderItem('${safeId(x.id)}')" class="min-w-0 flex-1 text-left py-1"><span class="block text-sm font-semibold break-words">${esc(x.name)}</span><span class="block text-xs text-slateMuted">${esc(formatAmount(x)) || 'vorhanden'}${x.best ? ` · <span class="${bestColor(x.best)}">${bestText(x.best)}</span>` : ''}</span></button>
+                        <button type="button" onclick="editLarderItem('${safeId(x.id)}')" class="min-w-0 flex-1 text-left py-1"><span class="block text-sm font-semibold break-words">${esc(x.name)}</span><span class="block text-xs text-slateMuted">${esc(formatAmount(x)) || 'vorhanden'}${x.best ? ` · <span class="${bestColor(x.best)}">${bestLabel(x)}</span>` : ''}</span></button>
                         <button type="button" aria-label="${esc(x.name)}: weniger" onclick="stepLarderItem('${safeId(x.id)}', -1)" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark"><i class="fa-solid ${x.n === null ? 'fa-xmark' : 'fa-minus'} text-xs"></i></button>
                         ${x.n === null ? '' : `<button type="button" aria-label="${esc(x.name)}: mehr" onclick="stepLarderItem('${safeId(x.id)}', 1)" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark"><i class="fa-solid fa-plus text-xs"></i></button>`}
                     </div>`).join('')}
@@ -3692,6 +3750,7 @@ Regeln:
             document.getElementById('larder-name').value = item.name;
             document.getElementById('larder-amount').value = formatAmount(item);
             document.getElementById('larder-best').value = item.best;
+            document.getElementById('larder-guess').classList.toggle('hidden', !item.guess);
             document.getElementById('larder-group').innerHTML = LARDER_GROUPS.map(g => `<option ${g === item.group ? 'selected' : ''}>${esc(g)}</option>`).join('');
             document.getElementById('larder-modal').classList.remove('hidden');
         }
@@ -3710,7 +3769,7 @@ Regeln:
             const amount = parseAmount(text);
             if (text && amount.n === null) { showToast('Menge bitte so eintragen: 500 g, 2 Dosen oder 3'); return; }
             if (!item || !name || !canEditRecipes()) return;
-            changeLarder({ [item.id]: { name, ...amount, group: document.getElementById('larder-group').value, at: item.at, best: validDate(document.getElementById('larder-best').value) } });
+            changeLarder({ [item.id]: { name, ...amount, group: document.getElementById('larder-group').value, at: item.at, best: validDate(document.getElementById('larder-best').value), guess: item.guess && document.getElementById('larder-best').value === item.best } });
             closeLarderItem();
         }
         function deleteLarderItem() {
@@ -3727,6 +3786,7 @@ Regeln:
                 const p = parseProduct(i.text), name = p.name || i.text;
                 return subtractPlanned({ name: name.slice(0, 60), line: '', amount: formatAmount(p), group: guessGroup(name), stockId: null, shopIds: [i.id], checked: true }, [i]);
             });
+            receiptItems.forEach(guessItem);
             if (receiptItems.some(x => x.planned)) showStatus('receipt-status', 'Eingeplante Zutaten sind nicht angekreuzt. Hast du mehr gekauft als nötig, kreuze sie an und trage den Rest ein.');
             renderReceipt();
             rEl('modal').classList.remove('hidden');
@@ -4178,6 +4238,7 @@ Regeln:
             receiptPhotos = [];
             receiptItems = [];
             receiptKey = '';
+            receiptBought = '';
             receiptCounted = false;
             showReceiptSource(true);
             showStatus('receipt-status', '');
@@ -4245,6 +4306,8 @@ Regeln:
                 const bon = await askRecipeAi(request, 'receipt', isCurrent, text => parseReceipt(text, stock, wanted));
                 if (!isCurrent()) return;
                 receiptItems = bon.items.map(x => subtractPlanned(x, wanted.filter(w => x.shopIds.includes(w.id))));
+                receiptBought = bon.bought;
+                receiptItems.forEach(guessItem);
                 receiptKey = bon.key;
                 if (!receiptCounted) { receiptCounted = true; countAi(); }
                 showStatus('receipt-status', [`${larderCount(bon.items.length)} erkannt${bon.store ? ' bei ' + bon.store : ''}.`, ...bon.notes].join('\n'), bon.notes.length > 0);
@@ -4285,7 +4348,9 @@ Regeln:
             if (total > 0 && Math.abs(total - sum) > 0.05) notes.push(`Die gelesenen Preise ergeben ${euro(sum)}, auf dem Bon stehen ${euro(total)}. Vielleicht fehlt ein Produkt oder eine Menge stimmt nicht.`);
             const key = total > 0 ? [word(data.store, 40).toLowerCase(), word(data.date, 20), total.toFixed(2)].join('|') : '';
             if (key && knownReceipts().includes(key)) notes.push('Diesen Bon hast du anscheinend schon übernommen. Noch einmal übernehmen würde alles doppelt zählen.');
-            return { items, notes, key, store: word(data.store, 40) };
+            // Gerechnet wird ab dem Kaufdatum, wenn es glaubhaft ist
+            const date = validDate(data.date), age = date ? -daysLeft(date) : -1;
+            return { items, notes, key, store: word(data.store, 40), bought: age >= 0 && age <= 14 ? date : '' };
         }
 
         function renderReceipt() {
@@ -4295,6 +4360,8 @@ Regeln:
             rEl('hint').classList.toggle('hidden', receiptItems.length > 0);
             renderSpeaking();
             rEl('question').classList.toggle('hidden', !receiptItems.length);
+            rEl('guess-box').classList.toggle('hidden', !!speaking?.take);
+            rEl('guess').checked = !readSetting(GUESS_OFF);
             rEl('ask').textContent = speaking?.take ? 'Was soll aus der Vorratskammer raus?' : 'Was soll in die Vorratskammer?';
             rEl('items').innerHTML = receiptItems.map((x, i) => {
                 const old = larderStocks().find(y => y.id === x.stockId), wanted = shoppingList.filter(y => x.shopIds.includes(y.id));
@@ -4302,11 +4369,11 @@ Regeln:
                     <input type="checkbox" aria-label="${esc(x.name)} übernehmen" ${x.checked ? 'checked' : ''} onchange="receiptItems[${i}].checked = this.checked; updateReceiptButton(); renderTaking()" class="h-5 w-5 mt-2.5 rounded flex-shrink-0">
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="flex gap-2">
-                            <input type="text" aria-label="Produkt" maxlength="60" value="${esc(x.name)}" ${x.take ? 'readonly' : ''} oninput="receiptItems[${i}].name = this.value" class="min-w-0 flex-1 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold">
+                            <input type="text" aria-label="Produkt" maxlength="60" value="${esc(x.name)}" ${x.take ? 'readonly' : ''} oninput="receiptItems[${i}].name = this.value" onchange="renameReceiptItem(${i})" class="min-w-0 flex-1 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold">
                             <input type="text" aria-label="Menge" maxlength="30" value="${esc(x.amount)}" oninput="receiptItems[${i}].amount = this.value; renderTaking()" ${x.take ? 'placeholder="alles"' : ''} class="w-28 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
                         </div>
                         ${x.take ? `<p id="taking-${i}" class="text-[11px] font-semibold break-words"></p>` : `<p class="text-[11px] text-slateMuted break-words">${x.line ? `Bon: ${esc(x.line)} · ` : ''}${esc(x.group)}${old ? ` · schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>`}
-                        ${x.take ? '' : `<label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Haltbar bis<input type="date" min="2020-01-01" max="2099-12-31" value="${validDate(x.best)}" onchange="receiptItems[${i}].best = this.value" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark"></label>`}
+                        ${x.take ? '' : `<label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Haltbar bis<input type="date" id="best-${i}" min="2020-01-01" max="2099-12-31" value="${validDate(x.best)}" onchange="setReceiptDate(${i}, this.value)" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark"><span id="guess-${i}" class="${x.guess ? '' : 'hidden '}text-amber-700">geschätzt</span></label>`}
                         ${x.planned ? `<p class="text-[11px] font-bold text-amber-700 break-words">${esc(x.planned)}</p>` : ''}
                         ${wanted.length && x.line ? `<p class="text-[11px] font-bold text-emerald-700 break-words"><i class="fa-solid fa-check mr-1"></i>Von der Einkaufsliste: ${esc(wanted.map(y => y.text).join(', '))}</p>` : ''}
                     </div>
@@ -4349,7 +4416,7 @@ Regeln:
             const chosen = receiptItems.filter(x => x.checked && x.name.trim());
             const wrong = chosen.find(x => x.amount.trim() && parseAmount(x.amount).n === null);
             if (wrong) { showToast(`Menge bei „${wrong.name}“ bitte so eintragen: 500 g, 2 Dosen oder 3`); return; }
-            const pantry = larderAdditions(chosen.map(x => ({ name: x.name.trim(), ...parseAmount(x.amount), group: x.group, stockId: x.stockId, best: x.best })));
+            const pantry = larderAdditions(chosen.map(x => ({ name: x.name.trim(), ...parseAmount(x.amount), group: x.group, stockId: x.stockId, best: x.best, guess: x.guess })));
             // Gekauft ist gekauft: auch nicht Übernommenes ist auf der Einkaufsliste erledigt
             const done = new Set(receiptItems.flatMap(x => x.shopIds));
             const items = shoppingList.filter(i => !done.has(i.id)), crossed = shoppingList.length - items.length;
@@ -4483,6 +4550,7 @@ Regeln:
 - Ist kein Produkt zu verstehen, antworte nur mit {"items": []}.`, await soundToPart(mine.blob)];
                 const items = await askRecipeAi(request, 'voice', isCurrent, text => mine.take ? parseTaking(text, stock) : parseSpokenLarder(text, stock));
                 if (!isCurrent()) return;
+                items.forEach(guessItem);
                 receiptItems.push(...items);
                 mine.blob = null;
                 countAi();
@@ -5301,7 +5369,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             const word = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
             const entries = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v) : [];
             const amount = x => ({ n: typeof x.n === 'number' && x.n >= 0 && isFinite(x.n) ? x.n : null, unit: word(x.unit, 20) });
-            const product = x => ({ name: word(x.name, 60), ...amount(x), group: LARDER_GROUPS.includes(x.group) ? x.group : guessGroup(word(x.name, 60)), best: validDate(x.best) });
+            const product = x => ({ name: word(x.name, 60), ...amount(x), group: LARDER_GROUPS.includes(x.group) ? x.group : guessGroup(word(x.name, 60)), best: validDate(x.best), ...(x.guess === true ? { guess: true } : {}) });
             const seen = new Set();
             const list = data.recipes.slice(0, 5000).filter(r => r && typeof r === 'object').map((r, i) => {
                 const recipe = { ...cleanRecipe(r), id: id(r.id) || `rec-b${Date.now()}-${i}`, createdAt: Number(r.createdAt) || Date.now() - i, isFavorite: r.isFavorite === true, free: freeOf(r) };
