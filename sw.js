@@ -1,11 +1,11 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v40';
+const VERSION = 'v41';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
 const EXPIRY = 'gourmetchef-haltbarkeit';
 const MAX_PHOTOS = 300;
 // ?v= sorgt dafür, dass nach einem Update nie die alte Gestaltung zur neuen Seite geladen wird
-const FILES = ['./', 'app.css?' + VERSION.replace('v', 'v='), 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
+const FILES = ['./', 'app.css?' + VERSION.replace('v', 'v='), 'manifest.webmanifest', 'lizenzen.html', 'icon-192.png', 'icon-512.png',
     'schrift.woff2', 'schrift-ext.woff2', 'symbole.woff2', 'symbole-duenn.woff2',
     'firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
 const PHOTO_HOSTS = ['thumb.wikimedia.org', 'upload.wikimedia.org', 'images.unsplash.com'];
@@ -63,7 +63,8 @@ self.addEventListener('fetch', event => {
     if (request.method !== 'GET') return;
     const url = new URL(request.url);
     if (request.mode === 'navigate') {
-        if (url.href.startsWith(self.registration.scope)) event.respondWith(page(event));
+        if (url.pathname.endsWith('/lizenzen.html')) event.respondWith(caches.open(APP).then(c => c.match('lizenzen.html')).then(saved => saved || fetch(request)));
+        else if (url.href.startsWith(self.registration.scope)) event.respondWith(page(event));
     } else if (PHOTO_HOSTS.includes(url.hostname)) {
         event.respondWith(photo(request));
     } else if (url.origin === self.location.origin) {

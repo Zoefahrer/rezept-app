@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=40">
+    <link rel="stylesheet" href="app.css?v=41">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -120,7 +120,7 @@
                     <!-- Logo -->
                     <div class="flex items-center gap-3 cursor-pointer" onclick="closeTrial(); switchView('recipes')">
                         <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
-                            <i class="fa-solid font-bold fa-utensils text-lg"></i>
+                            <svg viewBox="16 6 68 88" aria-hidden="true" class="h-8 w-8"><rect x="29" y="11" width="42" height="12" rx="4.5" fill="#fff"/><path fill="#fff" d="M33 27h34c.4 5 3.2 7.6 7 10.6 4 3.2 6 7.600 6 12.900V77c0 7.200-5 12-12 12H32c-7 0-12-4.800-12-12V50.500c0-5.300 2-9.700 6-12.900 3.800-3 6.600-5.600 7-10.600z"/><path fill="none" stroke="#2D3142" stroke-width="4.200" stroke-linecap="round" d="M32.500 54.500q4.700-6 9.400 0M58.100 54.500q4.700-6 9.400 0"/><path fill="#2D3142" d="M35.500 63h29a2 2 0 0 1 2 2.200C65.500 73.500 58.500 79 50 79s-15.500-5.500-16.500-13.800a2 2 0 0 1 2-2.200z"/><path fill="#E05A47" d="M50 79c-4.300 0-8.200-1.400-11.100-3.800C41 71.800 45 70 50 70s9 1.800 11.100 5.200C58.200 77.600 54.300 79 50 79z"/></svg>
                         </div>
                         <div>
                             <span class="font-extrabold text-[15px] min-[350px]:text-lg min-[380px]:text-xl sm:text-2xl md:text-lg lg:text-2xl tracking-tight bg-gradient-to-r from-cooking via-amber-600 to-baking bg-clip-text text-transparent">Schmauskammer</span>
@@ -394,6 +394,7 @@
                 </div>
 
                 <a id="detail-image-credit" target="_blank" rel="noopener" class="hidden !mt-2 block text-right text-[11px] text-gray-400 underline"></a>
+                <p id="detail-source" class="hidden !mt-2 text-xs font-semibold text-slateMuted break-words">Quelle: <a id="detail-source-link" target="_blank" rel="noopener noreferrer" class="underline"></a><span id="detail-source-text"></span></p>
 
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     <div class="lg:col-span-5 space-y-6">
@@ -520,7 +521,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 40</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 41</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -637,6 +638,11 @@
                         </div>
 
                         <div class="sm:col-span-2">
+                            <label for="form-source" class="block text-xs font-extrabold uppercase text-slateDark mb-1">Quelle (Optional)</label>
+                            <input type="text" id="form-source" maxlength="500" placeholder="Link, Buch oder von wem, z.B. Oma Erna" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2">
                             <label for="form-oven" class="block text-xs font-extrabold uppercase text-slateDark mb-1">Backofen (Optional)</label>
                             <div class="flex items-center gap-2">
                                 <select id="form-oven" onchange="ovenTouched = true; showOvenNote()" class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none"><option value="">Keine Angabe</option><option value="ober">Ober-/Unterhitze</option><option value="umluft">Umluft / Heißluft</option><option value="grill">Grill</option></select>
@@ -716,6 +722,7 @@
                 <div class="space-y-2">
                     <h4 class="font-extrabold text-sm">Rezepte verschicken</h4>
                     <p class="text-xs font-medium text-slateMuted">Der andere bekommt eine Kopie. Deine Sammlung bleibt privat, spätere Änderungen werden nicht übertragen.</p>
+                    <p class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold">Verschicke nur Texte und Fotos, die von dir sind oder die du weitergeben darfst. Fremde Fotos sind fast immer geschützt, außer sie stammen aus der Bildersuche der App.</p>
                     <div id="swap-recipes" class="border border-gray-200 rounded-xl divide-y divide-gray-100 max-h-60 overflow-y-auto"></div>
                     <button type="button" id="swap-create" onclick="cloud.createShare([...swapSelection])" class="w-full py-2.5 rounded-xl bg-cooking hover:bg-cookingHover text-white font-bold text-sm shadow-md disabled:opacity-50"></button>
                 </div>
@@ -788,7 +795,7 @@
                 <button type="button" onclick="closeBook()" class="px-4 py-2.5 rounded-xl border border-gray-200 font-bold text-sm"><i class="fa-solid fa-arrow-left mr-1.5"></i>Zurück</button>
                 <button type="button" id="book-print" onclick="printBook()" class="px-4 py-2.5 rounded-xl bg-cooking text-white font-bold text-sm shadow-md disabled:opacity-60"><i class="fa-solid fa-print mr-1.5"></i>Drucken / PDF</button>
             </div>
-            <p class="max-w-3xl mx-auto mt-2 text-xs text-slateMuted">Für eine PDF-Datei im Druckfenster als Drucker „Als PDF speichern“ wählen.</p>
+            <p class="max-w-3xl mx-auto mt-2 text-xs text-slateMuted">Für eine PDF-Datei im Druckfenster als Drucker „Als PDF speichern“ wählen. Zum Veröffentlichen oder Verkaufen brauchst du die Rechte an allen Texten und Fotos.</p>
         </div>
         <div id="book-pages" class="p-3 sm:p-6"></div>
     </div>
@@ -1081,6 +1088,7 @@
             <p id="account-status" role="status" class="hidden text-sm font-semibold"></p>
             <button type="button" onclick="cloud.copyUserId()" class="block mx-auto text-xs font-semibold text-slateMuted underline">Nutzerkennung kopieren</button>
             <button type="button" id="account-signout" onclick="cloud.signOut()" class="w-full py-2.5 rounded-xl border border-gray-200 font-bold text-sm disabled:opacity-60">Abmelden</button>
+            <a href="lizenzen.html" class="block w-full py-2 text-center text-xs font-semibold text-slateMuted underline">Lizenzen und Bildnachweise</a>
             <button type="button" onclick="cloud.askDeleteAccount()" class="w-full py-2 text-sm font-bold text-rose-600">Konto löschen</button>
         </div>
     </div>
@@ -1595,6 +1603,7 @@
             detailImage.classList.toggle('hidden', !realImage(recipe));
             detailImage.alt = recipe.title;
             if (realImage(recipe)) detailImage.src = realImage(recipe); else detailImage.removeAttribute('src');
+            renderSource(recipe);
             const credit = recipe.imageCredit;
             const creditEl = document.getElementById('detail-image-credit');
             const showCredit = realImage(recipe) && credit && String(credit.url).startsWith('https://commons.wikimedia.org/');
@@ -2055,6 +2064,7 @@
             document.getElementById('form-edit-id').value = '';
             document.getElementById('modal-title').textContent = 'Neues Rezept hinzufügen';
             document.getElementById('manual-recipe-form').reset();
+            autoSource = '';
             updateFormSubcategories();
             writeOven(null, false);
             writeBake({}, false);
@@ -2078,6 +2088,33 @@
             select.value = defaultSubcategory(mainCat);
         }
 
+        // ---------- Quelle ----------
+        let autoSource = ''; // zuletzt selbst eingetragen, darf beim nächsten Import ersetzt werden
+        function sourceUrl(text) {
+            try { const url = new URL(String(text || '').trim()); return /^https?:$/.test(url.protocol) ? url : null; } catch (e) { return null; }
+        }
+        // Link ohne die Anhängsel, mit denen Seiten ihre Besucher verfolgen
+        function tidySource(link) {
+            const url = sourceUrl(link);
+            if (!url) return '';
+            [...url.searchParams.keys()].filter(k => /^(utm_|fbclid|gclid|igsh|si$|_r$|_t$)/i.test(k)).forEach(k => url.searchParams.delete(k));
+            url.hash = '';
+            return url.href.slice(0, 500);
+        }
+        function suggestSource(source) {
+            const field = document.getElementById('form-source');
+            if (field.value.trim() && field.value !== autoSource) return; // selbst Eingetragenes bleibt
+            field.value = autoSource = source;
+        }
+        const sourceName = text => sourceUrl(text)?.hostname.replace(/^www\./, '') || String(text || '');
+        function renderSource(recipe) {
+            const box = document.getElementById('detail-source'), link = document.getElementById('detail-source-link'), plain = document.getElementById('detail-source-text'), url = sourceUrl(recipe.source);
+            box.classList.toggle('hidden', !recipe.source);
+            link.classList.toggle('hidden', !url);
+            plain.classList.toggle('hidden', !!url);
+            if (url) { link.href = url.href; link.textContent = sourceName(recipe.source); } else { link.removeAttribute('href'); plain.textContent = recipe.source || ''; }
+        }
+
         function editRecipe(id) {
             const recipe = recipes.find(r => r.id === id);
             if (!recipe) return;
@@ -2085,6 +2122,8 @@
             document.getElementById('form-edit-id').value = recipe.id;
             document.getElementById('modal-title').textContent = 'Rezept bearbeiten';
             document.getElementById('form-title').value = recipe.title || '';
+            document.getElementById('form-source').value = recipe.source || '';
+            autoSource = '';
             document.getElementById('form-main-category').value = mainKey(recipe.mainCategory);
             
             updateFormSubcategories();
@@ -2130,6 +2169,9 @@
                 ingredients: document.getElementById('form-ingredients').value.split('\n').filter(Boolean),
                 instructions: document.getElementById('form-instructions').value.split('\n').filter(Boolean)
             };
+
+            const source = document.getElementById('form-source').value.trim();
+            if (source) recipeData.source = source;
 
             const typed = document.getElementById('form-oven-temp').value.trim(), oven = readOven();
             if (typed && !oven.temp) { showToast('Temperatur bitte als Zahl eintragen, z.B. 180.'); return; }
@@ -4825,7 +4867,7 @@ ${describePantry(readPantry())}
 
 Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings ist die Personenzahl. Zusätzlich eingeplant: ${dish.buy.join(', ') || 'nichts'}. Abweichend von der Regel unten: Nenne in missing nur, was mit Menge noch eingekauft werden muss, sonst eine leere Liste.`)];
                 const recipe = await askRecipeAi(request, 'pantry', isCurrent);
-                if (isCurrent()) fillFormFromAi(recipe, 'Noch einkaufen: ');
+                if (isCurrent()) { fillFormFromAi(recipe, 'Noch einkaufen: '); suggestSource(''); }
             } catch (e) {
                 if (!isCurrent()) return;
                 console.error('KI-Fehler:', e);
@@ -4844,7 +4886,7 @@ Nutze die vorhandenen Lebensmittel und überschreite ihre Mengen nicht. servings
             if (!navigator.onLine) { setAiStatus('Die KI braucht Internet.', true); return; }
             if (aiMode === 'pantry') return findPantryDishes();
             const runId = ++aiRunId;
-            const link = aiEl('link').value, note = aiEl('video-text').value.trim();
+            const link = aiEl('link').value, note = aiEl('video-text').value.trim(), fromLink = aiMode === 'link';
             const youtube = !aiVideo && youtubeUrl(link);
             let mode = aiMode;
             if (mode === 'link' && (aiVideo || youtube)) mode = 'video';
@@ -4918,7 +4960,10 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 const recipe = await askRecipeAi(request, mode, () => runId === aiRunId);
                 if (runId !== aiRunId) return;
                 if (mode === 'change') applyChange(before, recipe);
-                else fillFormFromAi(recipe, 'Achtung: ');
+                else {
+                    fillFormFromAi(recipe, 'Achtung: ');
+                    suggestSource(fromLink ? tidySource(link) : '');
+                }
                 countAi(cost);
             } catch (e) {
                 if (runId !== aiRunId) return;
@@ -5276,6 +5321,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 image, imageCredit: image && r.imageCredit ? { text: text(r.imageCredit.text, 200), url: text(r.imageCredit.url, 500) } : null,
                 ingredients: list(r?.ingredients), instructions: list(r?.instructions), isFavorite: false
             };
+            if (typeof r?.source === 'string' && r.source.trim()) clean.source = text(r.source, 500);
             if (r?.oven && typeof r.oven === 'object') clean.oven = { ...cleanOven(r.oven), ...(r.oven.bake !== undefined ? cleanBake(r.oven) : {}) };
             const n = r?.nutrition;
             if (n && n.key === ingredientsKey(clean)) {
@@ -5548,6 +5594,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                         <div><h3>Zutaten</h3><ul class="book-ingredients">${(r.ingredients || []).map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
                         <div><h3>Zubereitung</h3><ol class="book-steps">${(r.instructions || []).map(i => `<li>${esc(i)}</li>`).join('')}</ol></div>
                     </div>
+                    ${r.source ? `<p class="book-meta" style="margin-top:4mm">Quelle: ${esc(sourceName(r.source))}</p>` : ''}
                 </section>`).join('')}
                 ${credits.length ? `<section class="book-page"><h2>Bildnachweis</h2><ul class="book-credits" style="margin-top:4mm">${credits.map(r => `<li>${number.get(r)}. ${esc(r.title)}: ${esc(r.imageCredit.text)}, ${esc(r.imageCredit.url || '')}</li>`).join('')}</ul></section>` : ''}`;
 
