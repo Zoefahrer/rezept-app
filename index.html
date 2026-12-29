@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=36">
+    <link rel="stylesheet" href="app.css?v=37">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -51,6 +51,10 @@
         .grecaptcha-badge { visibility: hidden; } /* Hinweis steht stattdessen im KI-Feld */
         /* dvh = wirklich sichtbare Höhe, ohne die Leisten des Handy-Browsers */
         .fit-screen { max-height: 90vh; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+        #timer-panel { bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+        .timing main { padding-bottom: calc(7rem + var(--timer-height, 0px)); }
+        .timing #toast { bottom: calc(5.5rem + var(--timer-height, 0px)); }
+        @media (min-width: 768px) { #timer-panel { bottom: 1.5rem; } .timing #toast { bottom: calc(2.5rem + var(--timer-height, 0px)); } }
         #read-bar:not(.hidden) + #oven-bar { position: static; } /* beim Vorlesen bleibt nur die Vorleseleiste oben stehen */
         #expiry-hint.hidden + *, #expiry-hint.hidden + #diet-hint.hidden + * { margin-top: 0 !important; } /* sonst bleibt oben eine Lücke */
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -434,6 +438,12 @@
                                 <div class="min-w-0"><p id="oven-main" class="text-base font-extrabold"></p><p id="oven-bake" class="text-sm font-bold"></p><p id="oven-more" class="text-xs font-semibold text-slateMuted"></p></div>
                             </div>
                             <div id="detail-instructions-list" class="space-y-4"></div>
+                            <form onsubmit="startOwnTimer(event)" class="flex items-center gap-2 text-sm font-semibold">
+                                <label for="own-timer" class="flex-1">Eigener Wecker</label>
+                                <input type="text" id="own-timer" inputmode="decimal" maxlength="5" placeholder="10" class="w-16 px-2 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-center focus:bg-white focus:outline-none">
+                                <span>Min.</span>
+                                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slateDark text-white font-bold"><i class="fa-solid fa-stopwatch mr-1.5"></i>Start</button>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -486,7 +496,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 36</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 37</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -1033,6 +1043,11 @@
     </div>
 
     <!-- Toast Notification -->
+    <!-- KÜCHENWECKER -->
+    <div id="timer-panel" role="region" aria-label="Küchenwecker" class="hidden print:hidden fixed left-3 right-3 md:left-auto md:right-6 md:w-96 z-30 rounded-2xl bg-slateDark text-white shadow-elevated overflow-hidden">
+        <div id="timer-list" class="max-h-[40vh] overflow-y-auto divide-y divide-white/20"></div>
+    </div>
+
     <div id="toast" class="pointer-events-none fixed bottom-20 md:bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slateDark text-white px-5 py-3 rounded-2xl shadow-elevated flex items-center gap-3 text-xs sm:text-sm font-bold border border-slate-700">
         <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
         <span id="toast-message">Aktion erfolgreich</span>
@@ -1609,11 +1624,182 @@
             container.innerHTML = (currentRecipeDetail.instructions || []).map((step, idx) => `
                 <div data-step="${idx}" class="flex gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
                     <div class="w-7 h-7 rounded-lg bg-slateDark text-white font-bold text-xs flex items-center justify-center flex-shrink-0">${idx + 1}</div>
-                    <p class="text-sm font-medium text-slateDark pt-0.5">${esc(step)}</p>
+                    <div class="min-w-0 flex-1 pt-0.5"><p class="text-sm font-medium text-slateDark">${esc(step)}</p>${stepTimes(step).length ? `<div class="flex flex-wrap gap-2 mt-3">${timerChips(step, idx)}</div>` : ''}</div>
                 </div>
             `).join('');
+            tickTimers();
             refreshReader();
         }
+
+        // ---------- Küchenwecker ----------
+        const TIMERS = 'gourmetchef_wecker', MAX_TIMERS = 5;
+        const timerEl = id => document.getElementById('timer-' + id);
+        let timers = []; // { id, name, recipeId, step, seconds, end, rang }
+        let timerClock = 0, timerLock = null, timerAudio = null, lastBeep = 0;
+
+        // Zeiten in einem Schritt, in Sekunden. „50–65 Minuten“ klingelt nach 50.
+        function stepTimes(text) {
+            const plain = String(text).replace(/\b(?:eineinhalb|anderthalb)\s+(?=stunden?\b)/gi, '1,5 ').replace(/(?:\beiner?\s+)?\bhalben?\s+stunde\b/gi, '30 Minuten').replace(/\beine[rn]?\s+(?=(?:stunde|minute)\b)/gi, '1 ');
+            const unit = '(sek(?:unden?)?|min(?:uten?)?|std|stunden?|h)(?![a-zäöüß])\\.?', number = '(\\d+(?:[.,]\\d+)?)';
+            const pattern = new RegExp(`${number}(?:\\s*(?:-|–|bis(?:\\s+zu)?)\\s*${number})?\\s*${unit}(?:\\s*(?:und\\s+)?(\\d+)\\s*min(?:uten?)?(?![a-zäöüß])\\.?)?`, 'gi');
+            const factor = u => /^s(?!t)/i.test(u) ? 1 : /^m/i.test(u) ? 60 : 3600, value = t => parseFloat(t.replace(',', '.'));
+            const found = [];
+            for (const m of plain.matchAll(pattern)) {
+                const f = factor(m[3]), extra = m[4] && f === 3600 ? Number(m[4]) * 60 : 0;
+                const seconds = Math.round(value(m[1]) * f + extra), max = m[2] ? Math.round(value(m[2]) * f + extra) : 0;
+                if (seconds >= 5 && seconds <= 86400 && !found.some(t => t.seconds === seconds)) found.push({ seconds, max: max > seconds ? max : 0 });
+            }
+            return found;
+        }
+
+        const timeName = s => s < 60 ? `${s} Sek.` : s % 60 ? `${Math.floor(s / 60)} Min. ${s % 60} Sek.` : s < 3600 ? `${s / 60} Min.` : `${Math.floor(s / 3600)} Std.${s % 3600 ? ` ${s % 3600 / 60} Min.` : ''}`;
+        function timerLeft(ms) {
+            const s = Math.max(0, Math.ceil(ms / 1000)), two = n => String(n).padStart(2, '0');
+            return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s % 3600 / 60))}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`;
+        }
+
+        const timerChips = (step, idx) => stepTimes(step).map(t => `<button type="button" data-timer="${idx}-${t.seconds}" onclick="startStepTimer(${idx}, ${t.seconds})" class="px-3 py-2 rounded-xl bg-white border border-gray-300 text-xs font-bold"><i class="fa-solid fa-stopwatch mr-1.5 text-cooking"></i><span data-label="${timeName(t.seconds)}${t.max ? ` (bis ${timeName(t.max)})` : ''}"></span></button>`).join('');
+
+        function startStepTimer(idx, seconds) {
+            if (!currentRecipeDetail) return;
+            const same = timers.find(t => t.recipeId === currentRecipeDetail.id && t.step === idx && t.seconds === seconds);
+            if (same) { showToast('Dieser Wecker läuft schon.'); return; }
+            addTimer({ name: `${currentRecipeDetail.title}, Schritt ${idx + 1}`, recipeId: currentRecipeDetail.id, step: idx, seconds });
+        }
+
+        function startOwnTimer(event) {
+            event.preventDefault();
+            const input = document.getElementById('own-timer'), minutes = parseFloat(input.value.replace(',', '.'));
+            if (!(minutes > 0 && minutes <= 1440)) { showToast('Bitte Minuten eintragen, z.B. 10.'); return; }
+            if (addTimer({ name: currentRecipeDetail?.title || 'Wecker', recipeId: currentRecipeDetail?.id || '', step: -1, seconds: Math.max(1, Math.round(minutes * 60)) })) { input.value = ''; input.blur(); }
+        }
+
+        function addTimer(timer) {
+            if (timers.length >= MAX_TIMERS) { showToast(`Mehr als ${MAX_TIMERS} Wecker gehen nicht gleichzeitig.`); return false; }
+            unlockTimerSound(); // Ton ist nur nach einem Tippen erlaubt
+            timers.push({ id: 'w' + Date.now() + Math.floor(Math.random() * 1000), ...timer, end: Date.now() + timer.seconds * 1000, rang: false });
+            saveTimers();
+            showToast(timer.seconds > 5400 ? 'Wecker läuft. Bei so langen Zeiten stell zur Sicherheit auch den Wecker des Handys.' : `Wecker läuft: ${timeName(timer.seconds)} Bitte die App geöffnet lassen.`);
+            return true;
+        }
+
+        function extendTimer(id, minutes) {
+            const timer = timers.find(t => t.id === id);
+            if (!timer) return;
+            unlockTimerSound();
+            timer.end = Math.max(Date.now(), timer.end) + minutes * 60000;
+            timer.rang = false;
+            saveTimers();
+        }
+        function removeTimer(id) { timers = timers.filter(t => t.id !== id); saveTimers(); }
+
+        function openTimerRecipe(id) {
+            const timer = timers.find(t => t.id === id);
+            if (!timer || !recipes.some(r => r.id === timer.recipeId)) return;
+            if (activeView !== 'detail' || currentRecipeDetail?.id !== timer.recipeId) switchView('detail', timer.recipeId);
+            setTimeout(() => document.querySelector(timer.step < 0 ? '#oven-bar' : `#detail-instructions-list [data-step="${timer.step}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+        }
+
+        function saveTimers() {
+            writeSetting(TIMERS, timers.length ? JSON.stringify(timers) : null);
+            renderTimers();
+        }
+        function loadTimers() {
+            let saved = [];
+            try { saved = JSON.parse(readSetting(TIMERS) || '[]'); } catch (e) { /* unlesbar, dann ohne */ }
+            // Was vor über einer Stunde fertig war, interessiert nicht mehr
+            timers = (Array.isArray(saved) ? saved : []).filter(t => t && t.id && t.end > Date.now() - 3600000).slice(0, MAX_TIMERS);
+            renderTimers();
+        }
+
+        function renderTimers() {
+            timers.sort((a, b) => a.end - b.end);
+            timerEl('panel').classList.toggle('hidden', !timers.length);
+            timerEl('list').innerHTML = timers.map(t => `<div data-running="${safeId(t.id)}" class="flex items-center gap-2 px-3 py-2">
+                <button type="button" onclick="openTimerRecipe('${safeId(t.id)}')" class="min-w-0 flex-1 text-left"><span data-left class="block text-lg font-extrabold leading-tight"></span><span class="block text-[11px] font-semibold truncate">${esc(t.name)}</span></button>
+                <button type="button" onclick="extendTimer('${safeId(t.id)}', 1)" aria-label="Eine Minute länger" class="h-10 px-3 rounded-xl bg-[#ffffff]/20 text-xs font-bold">+1 Min.</button>
+                <button type="button" onclick="removeTimer('${safeId(t.id)}')" class="h-10 px-3 rounded-xl bg-[#ffffff] text-[#2D3142] text-xs font-bold">Aus</button>
+            </div>`).join('');
+            clearInterval(timerClock);
+            timerClock = timers.length ? setInterval(tickTimers, 500) : 0;
+            if (!timers.length) { timerAudio?.suspend?.().catch(() => {}); navigator.vibrate?.(0); }
+            tickTimers();
+            document.body.classList.toggle('timing', !!timers.length);
+            document.body.style.setProperty('--timer-height', timerEl('panel').offsetHeight + 'px');
+            keepTimerScreen();
+        }
+
+        function tickTimers() {
+            const now = Date.now();
+            let ringing = false, changed = false;
+            timers.forEach(t => {
+                const row = timerEl('list').querySelector(`[data-running="${safeId(t.id)}"]`), over = now - t.end;
+                if (!row) return;
+                if (over >= 0) {
+                    ringing = ringing || over < 180000; // nach drei Minuten wird es still, die Anzeige bleibt
+                    if (!t.rang) { t.rang = changed = true; timerNotice(t); }
+                }
+                row.classList.toggle('bg-rose-600', over >= 0);
+                row.querySelector('[data-left]').textContent = over < 0 ? timerLeft(-over) : over < 60000 ? 'Fertig!' : `Fertig seit ${Math.floor(over / 60000)} Min.`;
+            });
+            if (changed) writeSetting(TIMERS, JSON.stringify(timers));
+            // Läutet es, liegt der Wecker über allen Fenstern
+            timerEl('panel').classList.toggle('z-[60]', ringing);
+            timerEl('panel').classList.toggle('z-30', !ringing);
+            if (ringing && now - lastBeep > 1400) { lastBeep = now; beepTimer(); }
+            document.querySelectorAll('#detail-instructions-list [data-timer]').forEach(chip => {
+                const [step, seconds] = chip.dataset.timer.split('-').map(Number), label = chip.querySelector('[data-label]');
+                const running = timers.find(t => t.recipeId === currentRecipeDetail?.id && t.step === step && t.seconds === seconds);
+                label.textContent = !running ? `${label.dataset.label} Wecker` : running.end > now ? `läuft: ${timerLeft(running.end - now)}` : 'Fertig!';
+            });
+        }
+
+        function unlockTimerSound() {
+            try {
+                const Audio = window.AudioContext || window.webkitAudioContext;
+                if (!timerAudio && Audio) timerAudio = new Audio();
+                timerAudio?.resume().catch(() => {});
+            } catch (e) { console.error('Wecker-Ton:', e); }
+        }
+        // Nach einem Neuladen gibt der Browser den Ton erst beim nächsten Tippen frei
+        document.addEventListener('pointerdown', () => { if (timers.length) unlockTimerSound(); });
+
+        function beepTimer() {
+            navigator.vibrate?.([300, 150, 300]);
+            if (timerAudio?.state !== 'running') return;
+            [0, 0.25, 0.5].forEach((delay, i) => {
+                const tone = timerAudio.createOscillator(), volume = timerAudio.createGain(), at = timerAudio.currentTime + delay;
+                tone.frequency.value = i === 2 ? 1175 : 880;
+                volume.gain.setValueAtTime(0.0001, at);
+                volume.gain.exponentialRampToValueAtTime(0.6, at + 0.02);
+                volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+                tone.connect(volume).connect(timerAudio.destination);
+                tone.start(at);
+                tone.stop(at + 0.22);
+            });
+        }
+
+        // Zusätzlich als Mitteilung, falls gerade eine andere App offen ist und Mitteilungen erlaubt sind
+        async function timerNotice(timer) {
+            if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+            try { await (await navigator.serviceWorker?.getRegistration())?.showNotification('Küchenwecker: Fertig!', { body: timer.name, icon: 'icon-192.png', tag: 'wecker-' + timer.id, requireInteraction: true, vibrate: [300, 150, 300, 150, 300], lang: 'de' }); }
+            catch (e) { console.error('Wecker-Mitteilung:', e); }
+        }
+
+        // Mit gesperrtem Bildschirm hält das Handy die App an. Bei sehr langen Zeiten wäre das aber zu viel Akku.
+        async function keepTimerScreen() {
+            const wanted = timers.some(t => !t.rang && t.end - Date.now() <= 5400000);
+            if (!wanted) { timerLock?.release().catch(() => {}); timerLock = null; return; }
+            if (timerLock || !navigator.wakeLock || document.hidden) return;
+            try {
+                const lock = await navigator.wakeLock.request('screen');
+                if (timerLock || !timers.length) { lock.release().catch(() => {}); return; }
+                timerLock = lock;
+                lock.addEventListener('release', () => { if (timerLock === lock) timerLock = null; });
+            } catch (e) { /* geht auch ohne */ }
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && timers.length) { tickTimers(); keepTimerScreen(); } });
+        window.addEventListener('storage', e => { if (e.key === TIMERS) loadTimers(); });
 
         // ---------- Anleitung vorlesen (Stimme des Geräts, geht auch ohne Internet) ----------
         const reader = { recipeId: null, key: '', step: 0, part: 0, state: 'aus', run: 0, lock: null, voice: null }; // state: aus, liest, steht
@@ -4663,6 +4849,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
     <!-- VON DER BENACHRICHTIGUNG IN DEN VORRAT -->
     <script>
         renderLarder();
+        loadTimers();
         if (new URLSearchParams(location.search).get('ansicht') === 'vorrat') {
             history.replaceState(null, '', location.pathname + location.hash);
             switchView('larder');

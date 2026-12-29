@@ -1,5 +1,5 @@
 // Offline-Speicher der App. Bei Änderungen an app.css, Schriften oder Symbolen VERSION erhöhen.
-const VERSION = 'v36';
+const VERSION = 'v37';
 const APP = 'gourmetchef-app-' + VERSION;
 const PHOTOS = 'gourmetchef-fotos';
 const EXPIRY = 'gourmetchef-haltbarkeit';
@@ -98,10 +98,11 @@ self.addEventListener('periodicsync', event => {
 
 self.addEventListener('notificationclick', event => {
     event.notification.close();
+    const larder = event.notification.tag === 'haltbarkeit';
     event.waitUntil((async () => {
         const open = (await self.clients.matchAll({ type: 'window' }))[0];
-        if (!open) return self.clients.openWindow('./?ansicht=vorrat');
-        open.postMessage('vorrat');
+        if (!open) return self.clients.openWindow(larder ? './?ansicht=vorrat' : './');
+        if (larder) open.postMessage('vorrat');
         return open.focus();
     })());
 });
