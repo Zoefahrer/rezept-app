@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=37">
+    <link rel="stylesheet" href="app.css?v=38">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -130,18 +130,21 @@
 
                     <!-- Navigation Links (Desktop) -->
                     <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
-                        <button onclick="closeTrial(); switchView('recipes')" id="nav-recipes" class="nav-btn px-2.5 lg:px-4 py-2 rounded-xl text-sm font-bold transition-all duration-200 text-cooking bg-orange-50">
-                            <i class="fa-solid fa-book-open mr-2"></i>Rezepte
+                        <button onclick="closeTrial(); switchView('recipes')" id="nav-recipes" class="nav-btn px-2 lg:px-3 py-2 rounded-xl text-sm font-bold transition-all duration-200 text-cooking bg-orange-50">
+                            <i class="fa-solid fa-book-open hidden xl:inline mr-2"></i>Rezepte
                         </button>
-                        <button onclick="switchView('favorites')" id="nav-favorites" class="nav-btn px-2.5 lg:px-4 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200">
-                            <i class="fa-solid fa-heart mr-2 text-rose-500"></i>Favoriten
+                        <button onclick="switchView('favorites')" id="nav-favorites" class="nav-btn px-2 lg:px-3 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200">
+                            <i class="fa-solid fa-heart hidden xl:inline mr-2 text-rose-500"></i>Favoriten
                         </button>
-                        <button onclick="switchView('larder')" id="nav-larder" class="relative nav-btn px-2.5 lg:px-4 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200">
-                            <i class="fa-solid fa-jar mr-2 text-emerald-600"></i>Vorrat<span class="hidden lg:inline">skammer</span>
+                        <button onclick="switchView('larder')" id="nav-larder" class="relative nav-btn px-2 lg:px-3 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200">
+                            <i class="fa-solid fa-jar hidden xl:inline mr-2 text-emerald-600"></i>Vorrat<span class="hidden xl:inline">skammer</span>
                             <span id="larder-badge" class="hidden absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold rounded-full h-5 min-w-5 px-1 flex items-center justify-center shadow-sm">0</span>
                         </button>
-                        <button onclick="switchView('shopping')" id="nav-shopping" class="nav-btn px-2.5 lg:px-4 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200 relative">
-                            <i class="fa-solid fa-cart-shopping mr-2 text-amber-500"></i>Einkaufsliste
+                        <button onclick="switchView('week')" id="nav-week" class="nav-btn px-2 lg:px-3 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200">
+                            <i class="fa-solid fa-calendar-days hidden xl:inline mr-2 text-sky-600"></i>Woche
+                        </button>
+                        <button onclick="switchView('shopping')" id="nav-shopping" class="nav-btn px-2 lg:px-3 py-2 rounded-xl text-sm font-semibold text-slateMuted hover:text-slateDark hover:bg-gray-100 transition-all duration-200 relative">
+                            <i class="fa-solid fa-cart-shopping hidden xl:inline mr-2 text-amber-500"></i>Einkauf<span class="hidden xl:inline">sliste</span>
                             <span id="shopping-badge" class="hidden absolute -top-1 -right-1 bg-cooking text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center shadow-sm">0</span>
                         </button>
                     </nav>
@@ -150,7 +153,7 @@
                     <div class="flex items-center gap-2 sm:gap-3">
                         <button onclick="openImportModal()" class="flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl bg-slateDark hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm shadow-md transition-all transform active:scale-95">
                             <i class="fa-solid fa-plus text-amber-400"></i>
-                            <span aria-hidden="true" class="sm:hidden">Neu</span><span class="sr-only sm:not-sr-only">Neues Rezept</span>
+                            <span aria-hidden="true" class="sm:hidden md:inline xl:hidden">Neu</span><span class="sr-only sm:not-sr-only md:sr-only xl:not-sr-only">Neues Rezept</span>
                         </button>
                         <button type="button" id="design-quick" onclick="setDesign(document.documentElement.classList.contains('dark') ? 'hell' : 'dunkel')" class="hidden sm:block md:hidden lg:block w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-slateDark"><i class="fa-solid fa-moon"></i></button>
                         <button type="button" aria-label="Konto und Familie" onclick="openAccount()" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200 text-slateDark"><i class="fa-solid fa-user"></i></button>
@@ -302,6 +305,19 @@
                 </div>
             </div>
 
+            <!-- WOCHENPLAN -->
+            <div id="view-week" class="hidden space-y-4">
+                <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="moveWeek(-1)" aria-label="Woche davor" class="w-11 h-11 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-chevron-left"></i></button>
+                        <div class="text-center min-w-0"><h1 id="week-title" class="text-xl font-extrabold"></h1><p id="week-range" class="text-xs font-semibold text-slateMuted"></p><button type="button" id="week-now" onclick="moveWeek(0)" class="hidden mt-1 text-xs font-bold text-cooking underline">Zu dieser Woche</button></div>
+                        <button type="button" onclick="moveWeek(1)" aria-label="Woche danach" class="w-11 h-11 flex-shrink-0 rounded-xl bg-gray-100 hover:bg-gray-200"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <button type="button" id="week-shop" onclick="shopWeek()" class="hidden w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold"><i class="fa-solid fa-cart-plus mr-2"></i><span id="week-shop-text"></span></button>
+                </div>
+                <div id="week-days" class="space-y-3"></div>
+            </div>
+
             <!-- VORRATSKAMMER -->
             <div id="view-larder" class="hidden space-y-6">
                 <div class="bg-white rounded-3xl p-6 shadow-soft border border-gray-100 space-y-4">
@@ -398,6 +414,9 @@
                             <button onclick="addRecipeToShoppingList()" class="w-full py-3 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 border border-amber-200/60 transition-all">
                                 <i class="fa-solid fa-cart-plus text-amber-600"></i> Alle Zutaten auf die Einkaufsliste
                             </button>
+                            <button type="button" onclick="planCurrentRecipe()" class="w-full py-3 px-4 rounded-2xl border border-gray-200 hover:bg-gray-50 font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-calendar-days text-sky-600"></i> In den Wochenplan
+                            </button>
                         </div>
                         <div class="bg-white rounded-3xl p-6 shadow-soft border border-gray-100 space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -454,20 +473,24 @@
         <!-- MOBILE BOTTOM NAV -->
         <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 z-40 pt-2 px-4 shadow-lg" style="padding-bottom: calc(.5rem + env(safe-area-inset-bottom))">
             <div class="flex justify-around items-center">
-                <button onclick="closeTrial(); switchView('recipes')" id="mob-nav-recipes" class="flex flex-col items-center py-1 px-3 rounded-xl text-cooking">
+                <button onclick="closeTrial(); switchView('recipes')" id="mob-nav-recipes" class="flex flex-col items-center py-1 px-2 rounded-xl text-cooking">
                     <i class="fa-solid fa-book-open text-lg"></i>
                     <span class="text-[10px] font-bold mt-1">Rezepte</span>
                 </button>
-                <button onclick="switchView('favorites')" id="mob-nav-favorites" class="flex flex-col items-center py-1 px-3 rounded-xl text-gray-400">
+                <button onclick="switchView('favorites')" id="mob-nav-favorites" class="flex flex-col items-center py-1 px-2 rounded-xl text-gray-400">
                     <i class="fa-solid fa-heart text-lg"></i>
                     <span class="text-[10px] font-bold mt-1">Favoriten</span>
                 </button>
-                <button onclick="switchView('larder')" id="mob-nav-larder" class="relative flex flex-col items-center py-1 px-3 rounded-xl text-gray-400">
+                <button onclick="switchView('larder')" id="mob-nav-larder" class="relative flex flex-col items-center py-1 px-2 rounded-xl text-gray-400">
                     <i class="fa-solid fa-jar text-lg"></i>
                     <span class="text-[10px] font-bold mt-1">Vorrat</span>
                     <span id="mob-larder-badge" aria-label="bald abgelaufen" class="hidden absolute top-0 right-1 bg-rose-600 text-white text-[10px] font-bold rounded-full h-5 min-w-5 px-1 flex items-center justify-center">0</span>
                 </button>
-                <button onclick="switchView('shopping')" id="mob-nav-shopping" class="flex flex-col items-center py-1 px-3 rounded-xl text-gray-400">
+                <button onclick="switchView('week')" id="mob-nav-week" class="flex flex-col items-center py-1 px-2 rounded-xl text-gray-400">
+                    <i class="fa-solid fa-calendar-days text-lg"></i>
+                    <span class="text-[10px] font-bold mt-1">Woche</span>
+                </button>
+                <button onclick="switchView('shopping')" id="mob-nav-shopping" class="flex flex-col items-center py-1 px-2 rounded-xl text-gray-400">
                     <i class="fa-solid fa-cart-shopping text-lg"></i>
                     <span class="text-[10px] font-bold mt-1">Einkauf</span>
                 </button>
@@ -496,7 +519,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 37</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 38</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -841,10 +864,28 @@
                 <button type="button" aria-label="Schließen" onclick="closePlan()" class="w-8 h-8 flex-shrink-0 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
             </div>
             <div class="px-6 pb-4 overflow-y-auto space-y-4">
-                <div><h4 class="font-extrabold text-sm">Aus der Vorratskammer nehmen?</h4><div id="plan-found" class="divide-y divide-gray-100"></div></div>
+                <div id="plan-found-box"><h4 class="font-extrabold text-sm">Aus der Vorratskammer nehmen?</h4><div id="plan-found" class="divide-y divide-gray-100"></div></div>
                 <div id="plan-buy-box"><h4 class="font-extrabold text-sm">Nicht im Vorrat, einkaufen</h4><div id="plan-buy"></div></div>
             </div>
             <div class="p-4 border-t border-gray-100"><button type="button" id="plan-accept" onclick="acceptPlan()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold"></button></div>
+        </div>
+    </div>
+
+    <!-- WOCHENPLAN: GERICHT ODER TAG AUSSUCHEN -->
+    <div id="week-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div role="dialog" aria-labelledby="week-pick-title" class="bg-white rounded-3xl max-w-md w-full fit-screen flex flex-col shadow-elevated">
+            <div class="flex items-start justify-between gap-3 p-6 pb-3">
+                <h3 id="week-pick-title" class="font-extrabold text-lg break-words min-w-0"></h3>
+                <button type="button" aria-label="Schließen" onclick="closePick()" class="w-8 h-8 flex-shrink-0 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            <div id="week-recipe-part" class="px-6 pb-3 space-y-2">
+                <input type="search" id="week-search" oninput="renderPick()" aria-label="Rezept suchen" placeholder="Rezept oder Zutat suchen" class="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none">
+                <form onsubmit="addOwnMeal(event)" class="flex gap-2">
+                    <input type="text" id="week-own" maxlength="80" aria-label="Eigener Eintrag" placeholder="Ohne Rezept, z.B. Reste" class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slateDark text-white text-sm font-bold">Eintragen</button>
+                </form>
+            </div>
+            <div id="week-pick-list" class="px-6 pb-4 overflow-y-auto divide-y divide-gray-100"></div>
         </div>
     </div>
 
@@ -1105,6 +1146,7 @@
             document.getElementById('view-favorites').classList.add('hidden');
             document.getElementById('view-shopping').classList.add('hidden');
             document.getElementById('view-larder').classList.add('hidden');
+            document.getElementById('view-week').classList.add('hidden');
             document.getElementById('view-detail').classList.add('hidden');
 
             document.getElementById(`view-${viewName}`).classList.remove('hidden');
@@ -1114,6 +1156,7 @@
             if (viewName === 'favorites') renderFavorites();
             else if (viewName === 'shopping') renderShoppingList();
             else if (viewName === 'larder') renderLarder();
+            else if (viewName === 'week') renderWeek();
             else if (viewName === 'detail' && recipeId) loadRecipeDetail(recipeId);
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1121,7 +1164,7 @@
 
         function updateNav(viewName) {
             const active = viewName === 'detail' ? 'recipes' : viewName;
-            ['recipes', 'favorites', 'larder', 'shopping'].forEach(v => {
+            ['recipes', 'favorites', 'larder', 'week', 'shopping'].forEach(v => {
                 const on = v === active;
                 const mob = document.getElementById(`mob-nav-${v}`);
                 mob.classList.toggle('text-cooking', on);
@@ -1722,7 +1765,7 @@
             </div>`).join('');
             clearInterval(timerClock);
             timerClock = timers.length ? setInterval(tickTimers, 500) : 0;
-            if (!timers.length) { timerAudio?.suspend?.().catch(() => {}); navigator.vibrate?.(0); }
+            if (!timers.length) { if (timerAudio) { timerAudio.suspend().catch(() => {}); navigator.vibrate?.(0); } }
             tickTimers();
             document.body.classList.toggle('timing', !!timers.length);
             document.body.style.setProperty('--timer-height', timerEl('panel').offsetHeight + 'px');
@@ -1970,24 +2013,25 @@
             const bought = shoppingList.filter(i => i.checked).length;
             document.getElementById('shopping-to-larder').textContent = bought === 1 ? '1 gekauftes Produkt einräumen' : `${bought} gekaufte Produkte einräumen`;
             document.getElementById('shopping-to-larder').classList.toggle('hidden', !bought);
-            container.innerHTML = shoppingList.map(item => `
+            container.innerHTML = shoppingGroups().map(item => `
                 <div class="flex items-center justify-between p-3 rounded-2xl bg-gray-50 border border-gray-100">
                     <label class="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingItem('${safeId(item.id)}')" class="h-5 w-5 text-amber-500 rounded">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShoppingItem('${item.ids}')" class="h-5 w-5 text-amber-500 rounded">
                         <span class="text-sm font-semibold ${item.checked ? 'line-through text-gray-400' : 'text-slateDark'}">${esc(item.text)}${item.from ? `<span class="block text-[11px] font-medium text-slateMuted">für ${esc(item.from)}</span>` : ''}</span>
                     </label>
-                    <button onclick="deleteShoppingItem('${safeId(item.id)}')" class="text-gray-400 hover:text-rose-500 p-1"><i class="fa-solid fa-xmark"></i></button>
+                    <button aria-label="Von der Liste nehmen" onclick="deleteShoppingItem('${item.ids}')" class="text-gray-400 hover:text-rose-500 p-1"><i class="fa-solid fa-xmark"></i></button>
                 </div>
             `).join('');
         }
 
         function toggleShoppingItem(id) {
-            const item = shoppingList.find(i => i.id === id);
-            if (item) { item.checked = !item.checked; saveShoppingToStorage(); renderShoppingList(); }
+            const ids = id.split(' '), items = shoppingList.filter(i => ids.includes(safeId(i.id))); // zusammengefasste Zeile = mehrere Einträge
+            if (items.length) { const checked = !items[0].checked; items.forEach(i => { i.checked = checked; }); saveShoppingToStorage(); renderShoppingList(); }
         }
 
         function deleteShoppingItem(id) {
-            shoppingList = shoppingList.filter(i => i.id !== id);
+            const ids = id.split(' ');
+            shoppingList = shoppingList.filter(i => !ids.includes(safeId(i.id)));
             saveShoppingToStorage();
             renderShoppingList();
         }
@@ -3707,8 +3751,195 @@ Regeln:
             };
             if (changes.pantry) setLarder(merged(larder, changes.pantry));
             if (changes.plans) setPlans(merged(plans, changes.plans));
+            if (changes.week) setWeek(merged(week, changes.week));
             if (changes.items) { shoppingList = changes.items; updateShoppingBadge(); renderShoppingList(); }
             window.cloud.saveStock(changes);
+        }
+
+        // ---------- Wochenplan ----------
+        // { id, date, recipeId, title, servings, plan, cooked, at }; plan = Kennung des Einkaufs, sobald die Zutaten auf der Liste stehen
+        let week = [], weekStart = '', weekPick = null;
+        const wEl = id => document.getElementById('week-' + id);
+        const addDays = (key, n) => new Date(Date.parse(key) + n * 864e5).toISOString().slice(0, 10);
+        const mondayOf = key => addDays(key, -((new Date(key).getUTCDay() + 6) % 7));
+        const dayName = (key, style = 'long') => new Intl.DateTimeFormat('de-DE', { weekday: style, timeZone: 'UTC' }).format(new Date(key));
+        const dayDate = key => `${Number(key.slice(8))}.${Number(key.slice(5, 7))}.`;
+        // Kalenderwoche nach ISO: Der Donnerstag entscheidet, zu welchem Jahr sie gehört
+        function weekNumber(monday) {
+            const thursday = addDays(monday, 3), first = mondayOf(thursday.slice(0, 4) + '-01-04');
+            return Math.round((Date.parse(monday) - Date.parse(first)) / (7 * 864e5)) + 1;
+        }
+        const cleanMeal = x => ({ date: validDate(x.date), recipeId: safeId(x.recipeId || ''), title: String(x.title).slice(0, 200), servings: Math.min(99, Math.max(1, Math.round(Number(x.servings)) || 4)), plan: safeId(x.plan || ''), cooked: x.cooked === true, at: Number(x.at) || 0 });
+
+        function setWeek(items) {
+            week = Object.entries(items || {}).filter(([, x]) => x && x.title && validDate(x.date)).map(([id, x]) => ({ id, ...cleanMeal(x) })).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
+            renderWeek();
+        }
+        function saveMeal(id, change) {
+            const known = week.find(x => x.id === id);
+            if (!known && !change?.title) return;
+            const { id: _, ...old } = known || {};
+            saveStock({ week: { [id]: change ? cleanMeal({ ...old, ...change }) : null } });
+        }
+
+        const mealRecipe = x => x.recipeId && recipes.find(r => r.id === x.recipeId);
+        const openMeals = () => week.filter(x => x.date >= todayKey() && x.date >= weekStart && x.date <= addDays(weekStart, 6) && !x.cooked && !x.plan && mealRecipe(x));
+
+        function moveWeek(direction) {
+            weekStart = direction ? addDays(weekStart, 7 * direction) : mondayOf(todayKey());
+            renderWeek();
+        }
+
+        function renderWeek() {
+            const today = todayKey();
+            if (!weekStart) weekStart = mondayOf(today);
+            const last = addDays(weekStart, 6), now = weekStart === mondayOf(today);
+            wEl('title').textContent = now ? 'Diese Woche' : weekStart === addDays(mondayOf(today), 7) ? 'Nächste Woche' : `Woche ${weekNumber(weekStart)}`;
+            wEl('range').textContent = `KW ${weekNumber(weekStart)}, ${dayDate(weekStart)} bis ${dayDate(last)}`;
+            wEl('now').classList.toggle('hidden', now);
+            const open = openMeals().length;
+            wEl('shop').classList.toggle('hidden', !open);
+            wEl('shop-text').textContent = `Einkaufsliste für ${open === 1 ? '1 Gericht' : open + ' Gerichte'}`;
+            wEl('days').innerHTML = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).map(date => {
+                const meals = week.filter(x => x.date === date), past = date < today;
+                return `<div data-day="${date}" class="bg-white rounded-3xl p-4 shadow-soft border ${date === today ? 'border-cooking' : 'border-gray-100'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="font-extrabold text-sm ${past ? 'text-slateMuted' : ''}">${dayName(date)}, ${dayDate(date)}${date === today ? ' <span class="text-cooking">· heute</span>' : ''}</h2>
+                        <button type="button" onclick="pickMeal('${date}')" aria-label="Gericht für ${dayName(date)} hinzufügen" class="h-9 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i>Gericht</button>
+                    </div>
+                    ${meals.map(mealRow).join('')}
+                </div>`;
+            }).join('');
+        }
+
+        function mealRow(x) {
+            const id = safeId(x.id), recipe = mealRecipe(x);
+            const info = x.cooked ? '<i class="fa-solid fa-check mr-1"></i>Gekocht' : x.plan ? `${x.servings} Pers. · Zutaten eingeplant` : '';
+            return `<div data-meal="${id}" class="mt-3 pt-3 border-t border-gray-100">
+                <${recipe ? `button type="button" onclick="openMeal('${id}')"` : 'p'} class="block w-full text-left text-sm font-bold break-words ${x.cooked ? 'text-slateMuted' : ''}">${esc(x.title)}${recipe ? ` <span class="text-xs font-semibold text-slateMuted whitespace-nowrap">${bookTime(recipe.time)}</span>` : ''}</${recipe ? 'button' : 'p'}>
+                ${info ? `<p class="mt-0.5 text-xs font-semibold text-emerald-700">${info}</p>` : ''}
+                <div class="flex items-center gap-2 mt-2">
+                    ${recipe && !x.plan && !x.cooked ? `<button type="button" onclick="changeMealServings('${id}', -1)" aria-label="Eine Person weniger" class="w-9 h-9 rounded-xl border border-gray-200 font-bold">−</button><span class="text-xs font-bold whitespace-nowrap">${x.servings} Pers.</span><button type="button" onclick="changeMealServings('${id}', 1)" aria-label="Eine Person mehr" class="w-9 h-9 rounded-xl border border-gray-200 font-bold">+</button>` : ''}
+                    ${recipe && !x.cooked ? `<button type="button" onclick="cookedMeal('${id}')" class="h-9 px-3 rounded-xl border border-gray-200 text-xs font-bold">Gekocht</button>` : ''}
+                    <span class="flex-1"></span>
+                    ${x.cooked ? '' : `<button type="button" onclick="pickDay('${id}')" aria-label="Auf einen anderen Tag legen" class="w-9 h-9 rounded-xl border border-gray-200"><i class="fa-solid fa-calendar-days text-sm"></i></button>`}
+                    <button type="button" onclick="removeMeal('${id}')" aria-label="Aus dem Wochenplan nehmen" class="w-9 h-9 rounded-xl border border-gray-200 text-rose-600"><i class="fa-solid fa-trash text-sm"></i></button>
+                </div>
+            </div>`;
+        }
+
+        function openMeal(id) {
+            const meal = week.find(x => x.id === id);
+            if (!meal || !mealRecipe(meal)) return;
+            switchView('detail', meal.recipeId);
+            adjustServings(meal.servings - currentServingsScale);
+        }
+        function changeMealServings(id, step) {
+            const meal = week.find(x => x.id === id);
+            if (meal && canEditRecipes()) saveMeal(id, { servings: meal.servings + step });
+        }
+        function cookedMeal(id) {
+            const meal = week.find(x => x.id === id);
+            if (!meal || !canEditRecipes()) return;
+            const plan = plans.find(p => p.id === meal.plan);
+            const { id: _, ...data } = meal;
+            saveStock({ week: { [id]: { ...data, cooked: true } }, ...(plan ? { plans: { [plan.id]: null } } : {}) });
+            showToast('Guten Appetit!');
+        }
+        function removeMeal(id) {
+            const meal = week.find(x => x.id === id);
+            if (!meal || !canEditRecipes()) return;
+            if (meal.plan && !meal.cooked) {
+                if (!confirm(`„${meal.title}“ aus dem Wochenplan nehmen? Die Zutaten kommen von der Einkaufsliste und zurück in den Vorrat.`)) return;
+                releasePlan(meal.plan, { [id]: null });
+            } else saveMeal(id, null);
+        }
+
+        // Fenster: ein Gericht für einen Tag aussuchen oder einen Tag für ein Gericht
+        function pickMeal(date) {
+            if (!canEditRecipes()) return;
+            weekPick = { date };
+            wEl('pick-title').textContent = `Was gibt es am ${dayName(date)}?`;
+            wEl('search').value = '';
+            wEl('own').value = '';
+            wEl('recipe-part').classList.remove('hidden');
+            renderPick();
+            wEl('modal').classList.remove('hidden');
+        }
+        function pickDay(id, recipe = null, servings = 0) {
+            if (!canEditRecipes()) return;
+            const meal = recipe ? null : week.find(x => x.id === id);
+            if (!recipe && !meal) return;
+            weekPick = recipe ? { recipe, servings } : { move: id };
+            wEl('pick-title').textContent = `Wann gibt es „${recipe ? recipe.title : meal.title}“?`;
+            wEl('recipe-part').classList.add('hidden');
+            const today = todayKey();
+            wEl('pick-list').innerHTML = Array.from({ length: 14 }, (_, i) => addDays(today, i)).map(date => {
+                const names = week.filter(x => x.date === date && x.id !== id).map(x => x.title).join(', ');
+                return `<button type="button" onclick="chooseDay('${date}')" class="w-full py-3 text-left"><span class="block text-sm font-bold">${date === today ? 'Heute' : dayName(date)}, ${dayDate(date)}</span>${names ? `<span class="block text-xs font-medium text-slateMuted break-words">Schon geplant: ${esc(names)}</span>` : ''}</button>`;
+            }).join('');
+            wEl('modal').classList.remove('hidden');
+        }
+        const planCurrentRecipe = () => { if (currentRecipeDetail) pickDay('', currentRecipeDetail, currentServingsScale); };
+        function closePick() { weekPick = null; wEl('modal').classList.add('hidden'); }
+
+        function renderPick() {
+            const words = wEl('search').value.toLowerCase().split(/\s+/).filter(Boolean);
+            const found = recipes.filter(r => { const text = [r.title, r.subcategory, ...(r.ingredients || [])].join(' ').toLowerCase(); return words.every(w => text.includes(w)); })
+                .sort((a, b) => (b.isFavorite === true) - (a.isFavorite === true) || a.title.localeCompare(b.title, 'de'));
+            wEl('pick-list').innerHTML = found.slice(0, 80).map(r => `<button type="button" onclick="chooseMeal('${safeId(r.id)}')" class="w-full py-3 text-left"><span class="block text-sm font-bold break-words">${r.isFavorite ? '<i class="fa-solid fa-heart mr-1.5 text-xs text-rose-500"></i>' : ''}${esc(r.title)}</span><span class="block text-xs font-medium text-slateMuted">${esc(r.subcategory || '')} · ${bookTime(r.time)}</span></button>`).join('')
+                || `<p class="py-4 text-sm font-semibold text-slateMuted">${recipes.length ? 'Kein Rezept gefunden.' : 'Du hast noch keine Rezepte.'}</p>`;
+        }
+
+        const newMeal = data => {
+            // Alte Einträge räumen sich dabei selbst auf
+            const old = Object.fromEntries(week.filter(x => x.date < addDays(todayKey(), -90)).map(x => [x.id, null]));
+            const at = Date.now();
+            saveStock({ week: { ...old, ['m' + at.toString(36) + Math.random().toString(36).slice(2, 5)]: cleanMeal({ ...data, at }) } });
+        };
+        function chooseMeal(recipeId) {
+            const recipe = recipes.find(r => r.id === recipeId);
+            if (!recipe || !weekPick?.date) return;
+            newMeal({ date: weekPick.date, recipeId, title: recipe.title, servings: recipe.servings || 4 });
+            closePick();
+        }
+        function addOwnMeal(event) {
+            event.preventDefault();
+            const title = wEl('own').value.trim();
+            if (!title || !weekPick?.date) return;
+            newMeal({ date: weekPick.date, title });
+            closePick();
+        }
+        function chooseDay(date) {
+            if (!weekPick) return;
+            if (weekPick.move) saveMeal(weekPick.move, { date });
+            else newMeal({ date, recipeId: weekPick.recipe.id, title: weekPick.recipe.title, servings: weekPick.servings });
+            showToast(`Steht am ${dayName(date)} im Wochenplan`);
+            closePick();
+        }
+
+        function shopWeek() {
+            const meals = openMeals();
+            if (!meals.length || !canEditRecipes()) return;
+            planJobs(meals.map(x => { const recipe = mealRecipe(x); return { title: x.title, ingredients: recipe.ingredients, ratio: x.servings / (recipe.servings || 4), meal: x.id }; }), `Einkauf für ${meals.length === 1 ? '1 Gericht' : meals.length + ' Gerichte'}`);
+        }
+
+        // Gleiche Zutaten aus mehreren Rezepten stehen auf der Einkaufsliste in einer Zeile
+        function shoppingGroups() {
+            const groups = new Map();
+            shoppingList.forEach(item => {
+                const need = item.from ? parseNeed(item.text) : null, food = need && foodKey(need.name);
+                const key = food?.key ? [food.key, food.type, need.unit, need.n === null, !!item.checked].join('|') : 'x' + item.id;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push({ item, need });
+            });
+            return [...groups.values()].map(list => {
+                const [{ item, need }] = list, from = [...new Set(list.map(x => x.item.from).filter(Boolean))].join(', ');
+                if (list.length === 1) return { ids: safeId(item.id), text: item.text, from, checked: item.checked };
+                const biggest = [...list].sort((a, b) => b.need.n - a.need.n || a.need.name.length - b.need.name.length)[0].need;
+                const total = list.reduce((sum, x) => sum + x.need.n, 0);
+                return { ids: list.map(x => safeId(x.item.id)).join(' '), text: need.n === null ? item.text : `${biggest.unit === 'Stück' ? String(Math.round(total * 100) / 100).replace('.', ',') : formatNeed(total, biggest.unit)} ${biggest.name}`, from, checked: item.checked };
+            });
         }
 
         // Zutatenname auf den Kern bringen: "250 g weiche Butter zum Ausbacken" -> "butter"
@@ -3788,22 +4019,28 @@ Regeln:
             return left;
         }
 
-        let planRows = [], planTitle = '';
+        let planRows = [], planJobList = []; // je Rezept: { title, ingredients, ratio, meal }
         const pEl = id => document.getElementById('plan-' + id);
 
         function planShopping(recipe, ratio) {
             if (!canEditRecipes()) return;
-            planTitle = recipe.title;
+            // Steht das Rezept schon im Wochenplan, gehört der Einkauf dazu, sonst käme alles doppelt auf die Liste
+            const meal = recipe.id && week.find(x => x.recipeId === recipe.id && x.date >= todayKey() && !x.plan && !x.cooked);
+            planJobs([{ title: recipe.title, ingredients: recipe.ingredients, ratio, meal: meal?.id || '', servings: meal ? Math.round((recipe.servings || 4) * ratio) : 0 }], `Einkauf für „${recipe.title}“`);
+        }
+
+        function planJobs(jobs, title) {
+            planJobList = jobs;
             planRows = [];
-            (recipe.ingredients || []).forEach(line => {
-                const text = scaleIngredientText(line, ratio);
+            jobs.forEach((job, jobIndex) => (job.ingredients || []).forEach(line => {
+                const text = scaleIngredientText(line, job.ratio);
                 // "Salz, Pfeffer und Muskatnuss" einzeln prüfen
                 const parts = !/\d/.test(text) && /,| und /.test(text) && !/\(/.test(text) ? text.split(/, | und /).map(t => t.trim()).filter(Boolean) : [text];
                 parts.forEach(part => {
                     const need = parseNeed(part);
                     const best = larderStocks().filter(x => x.group !== 'Haushalt').map(x => ({ x, score: foodMatch(need.name, x.name) })).filter(m => m.score)
                         .sort((a, b) => b.score - a.score || (b.x.n || 0) - (a.x.n || 0))[0];
-                    const row = { text: part, need, stock: best?.x || null, sure: best?.score === 2, buy: foodKey(need.name).key !== 'wass' }; // Leitungswasser muss niemand kaufen
+                    const row = { job: jobIndex, text: part, need, stock: best?.x || null, sure: best?.score === 2, buy: foodKey(need.name).key !== 'wass' }; // Leitungswasser muss niemand kaufen
                     if (best) {
                         row.measurable = need.n !== null && best.x.n !== null && convertAmount(need.n, need.unit, best.x.unit, need.name) !== null;
                         const little = need.n === null || need.unit === 'EL' || need.unit === 'TL';
@@ -3811,9 +4048,9 @@ Regeln:
                     }
                     planRows.push(row);
                 });
-            });
-            if (!planRows.some(r => r.stock)) { acceptPlan(); return; } // nichts davon im Vorrat: wie bisher alles auf die Liste
-            pEl('title').textContent = `Einkauf für „${recipe.title}“`;
+            }));
+            if (jobs.length === 1 && !planRows.some(r => r.stock)) { acceptPlan(); return; } // nichts davon im Vorrat: wie bisher alles auf die Liste
+            pEl('title').textContent = title;
             renderPlan();
             pEl('modal').classList.remove('hidden');
         }
@@ -3825,19 +4062,22 @@ Regeln:
         function renderPlan() {
             calculatePlan(planRows);
             const found = planRows.filter(r => r.stock), other = planRows.filter(r => !r.stock);
+            const forJob = r => planJobList.length > 1 ? ` <span class="font-medium text-slateMuted">für ${esc(planJobList[r.job].title)}</span>` : '';
+            pEl('found-box').classList.toggle('hidden', !found.length);
             const line = r => {
                 const have = formatAmount(r.stock) || 'vorhanden';
                 if (!r.use) return `Im Vorrat: ${r.stock.name}, ${have}. Kommt trotzdem auf die Einkaufsliste.`;
                 if (!r.measurable) return `Im Vorrat: ${r.stock.name}, ${have}. Wird nicht eingekauft, die Menge im Vorrat bleibt stehen.`;
+                if (!(r.take > 0)) return `${r.stock.name} aus dem Vorrat sind schon für ein anderes Gericht verplant. Noch kaufen: ${formatNeed(r.rest, r.need.unit)}.`;
                 const rest = r.after > 0 ? `danach noch ${formatAmount({ n: r.after, unit: r.stock.unit })}` : 'danach aufgebraucht';
                 return `Aus dem Vorrat: ${formatAmount({ n: r.take, unit: r.stock.unit })} ${r.stock.name}, ${rest}.${r.covered ? '' : ` Noch kaufen: ${formatNeed(r.rest, r.need.unit)}.`}`;
             };
             pEl('found').innerHTML = found.map(r => { const i = planRows.indexOf(r); return `<label class="flex items-start gap-3 py-2.5 cursor-pointer">
                 <input type="checkbox" ${r.use ? 'checked' : ''} onchange="planRows[${i}].use = this.checked; renderPlan()" class="h-5 w-5 mt-0.5 rounded flex-shrink-0">
-                <span class="min-w-0"><span class="block text-sm font-bold break-words">${esc(r.text)}${r.sure ? '' : ' <span class="text-amber-700">· passt das?</span>'}</span><span class="block text-xs break-words ${r.use ? 'text-emerald-700' : 'text-slateMuted'}">${esc(line(r))}</span></span></label>`; }).join('');
+                <span class="min-w-0"><span class="block text-sm font-bold break-words">${esc(r.text)}${forJob(r)}${r.sure ? '' : ' <span class="text-amber-700">· passt das?</span>'}</span><span class="block text-xs break-words ${r.use ? 'text-emerald-700' : 'text-slateMuted'}">${esc(line(r))}</span></span></label>`; }).join('');
             pEl('buy').innerHTML = other.map(r => { const i = planRows.indexOf(r); return `<label class="flex items-start gap-3 py-2 cursor-pointer">
                 <input type="checkbox" ${r.buy ? 'checked' : ''} onchange="planRows[${i}].buy = this.checked; renderPlan()" class="h-5 w-5 rounded flex-shrink-0">
-                <span class="min-w-0 text-sm font-semibold break-words">${esc(r.text)}</span></label>`; }).join('');
+                <span class="min-w-0 text-sm font-semibold break-words">${esc(r.text)}${forJob(r)}</span></label>`; }).join('');
             pEl('buy-box').classList.toggle('hidden', !other.length);
             const buying = planRows.filter(r => r.stock ? !r.covered : r.buy).length;
             pEl('accept').textContent = buying ? `${buying} auf die Einkaufsliste` : 'Nichts zu kaufen, Vorrat einplanen';
@@ -3845,22 +4085,36 @@ Regeln:
 
         function acceptPlan() {
             if (!canEditRecipes()) return;
-            const left = calculatePlan(planRows);
-            const now = Date.now(), planId = 'p' + now.toString(36), pantry = {}, used = [];
-            const taken = new Set(planRows.filter(r => r.take > 0).map(r => r.stock.id));
-            larderStocks().filter(x => taken.has(x.id)).forEach(x => {
-                const part = takeFromStock(x, left.get(x.id));
-                Object.assign(pantry, part.changes);
-                used.push(...part.used);
+            calculatePlan(planRows);
+            const now = Date.now(), pantry = {}, stocks = new Map(larderStocks().map(x => [x.id, x]));
+            const changes = { items: [...shoppingList], plans: {}, week: {} };
+            let bought = 0, taken = 0;
+            planJobList.forEach((job, jobIndex) => {
+                const rows = planRows.filter(r => r.job === jobIndex), planId = 'p' + now.toString(36) + (jobIndex ? '-' + jobIndex : ''), used = [], takes = new Map();
+                rows.filter(r => r.take > 0).forEach(r => takes.set(r.stock.id, (takes.get(r.stock.id) || 0) + r.take));
+                takes.forEach((n, id) => {
+                    const stock = stocks.get(id);
+                    if (!stock) return;
+                    const rest = Math.max(0, Math.round((stock.n - n) * 100) / 100), part = takeFromStock(stock, rest);
+                    Object.assign(pantry, part.changes);
+                    used.push(...part.used);
+                    // Das nächste Gericht nimmt von dem, was jetzt noch da ist
+                    stocks.set(id, { ...stock, n: rest, parts: stock.parts.filter(p => part.changes[p.id] !== null).map(p => part.changes[p.id] ? { id: p.id, ...part.changes[p.id] } : p) });
+                });
+                const fresh = rows.filter(r => r.stock ? !r.covered : r.buy).map((r, i) => ({
+                    id: `shop-${now}-${jobIndex ? jobIndex + '-' : ''}${i}${Math.random().toString(36).slice(2, 5)}`, text: buyText(r), checked: false, from: job.title, plan: planId
+                }));
+                changes.items.push(...fresh);
+                bought += fresh.length;
+                taken += used.length;
+                if (used.length) changes.plans[planId] = { title: job.title, at: now + jobIndex, used };
+                const meal = job.meal && week.find(x => x.id === job.meal);
+                if (meal) { const { id: _, ...data } = meal; changes.week[meal.id] = { ...data, plan: planId, ...(job.servings ? { servings: job.servings } : {}) }; }
             });
-            const fresh = planRows.filter(r => r.stock ? !r.covered : r.buy).map((r, i) => ({
-                id: `shop-${now}-${i}${Math.random().toString(36).slice(2, 5)}`, text: buyText(r), checked: false, from: planTitle, plan: planId
-            }));
-            const changes = { items: [...shoppingList, ...fresh] };
-            if (used.length) { changes.pantry = pantry; changes.plans = { [planId]: { title: planTitle, at: now, used } }; }
+            if (taken) changes.pantry = pantry;
             saveStock(changes);
             closePlan();
-            showToast(used.length ? `${fresh.length ? larderCount(fresh.length) + ' auf der Einkaufsliste' : 'Alles da'}, Vorrat angepasst` : 'Zutaten auf Einkaufsliste gesetzt! 🛒');
+            showToast(taken ? `${bought ? larderCount(bought) + ' auf der Einkaufsliste' : 'Alles da'}, Vorrat angepasst` : 'Zutaten auf Einkaufsliste gesetzt! 🛒');
         }
 
         function renderPlans() {
@@ -3877,17 +4131,26 @@ Regeln:
 
         function finishPlan(id) {
             if (!canEditRecipes()) return;
+            const meal = week.find(x => x.plan === id);
+            if (meal) { cookedMeal(meal.id); return; }
             saveStock({ plans: { [id]: null } });
             showToast('Guten Appetit!');
         }
 
         function cancelPlan(id) {
+            if (!plans.some(p => p.id === id) || !canEditRecipes()) return;
+            const meal = week.find(x => x.plan === id);
+            if (!meal) { releasePlan(id, {}); return; }
+            const { id: _, ...data } = meal;
+            releasePlan(id, { [meal.id]: { ...data, plan: '' } }); // bleibt im Wochenplan, nur der Einkauf ist zurückgenommen
+        }
+
+        function releasePlan(id, weekChanges) {
             const plan = plans.find(p => p.id === id);
-            if (!plan || !canEditRecipes()) return;
             // Noch nicht Gekauftes fliegt von der Liste, schon Gekauftes ist nicht mehr verplant
             const items = shoppingList.filter(i => i.plan !== id || i.checked).map(i => { if (i.plan !== id) return i; const { from, plan: _, ...rest } = i; return rest; });
-            saveStock({ pantry: larderAdditions(plan.used), plans: { [id]: null }, items });
-            showToast(`${larderCount(plan.used.length)} zurück im Vorrat`);
+            saveStock({ ...(plan ? { pantry: larderAdditions(plan.used), plans: { [id]: null } } : {}), week: weekChanges, items });
+            showToast(plan ? `${larderCount(plan.used.length)} zurück im Vorrat` : 'Einkauf zurückgenommen');
         }
 
         // ---------- Kassenbon ----------
@@ -5006,7 +5269,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             const byId = list => Object.fromEntries(list.map(({ id, ...x }) => [id, x]));
             const now = new Date(), two = n => String(n).padStart(2, '0');
             const name = `GourmetChef-Backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.json`;
-            const text = JSON.stringify({ app: 'GourmetChef', format: 1, savedAt: now.toISOString(), recipes, shopping: shoppingList, pantry: byId(larder), plans: byId(plans) }, null, 1);
+            const text = JSON.stringify({ app: 'GourmetChef', format: 1, savedAt: now.toISOString(), recipes, shopping: shoppingList, pantry: byId(larder), plans: byId(plans), week: byId(week) }, null, 1);
             const file = new File([text], name, { type: 'application/json' });
             const done = message => {
                 try { localStorage.setItem(BACKUP_DATE, now.getTime()); } catch (e) { /* nicht schlimm */ }
@@ -5055,7 +5318,8 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 pantry: Object.fromEntries(entries(data.pantry).slice(0, 2000).filter(([k, x]) => id(k) && x && word(x.name, 60)).map(([k, x]) => [id(k), { ...product(x), at: Number(x.at) || 0 }])),
                 plans: Object.fromEntries(entries(data.plans).slice(0, 200).filter(([k, x]) => id(k) && x && x.title).map(([k, x]) => [id(k), {
                     title: word(x.title, 200), at: Number(x.at) || 0, used: (Array.isArray(x.used) ? x.used : []).slice(0, 200).filter(u => u && u.name).map(product)
-                }]))
+                }])),
+                week: Object.fromEntries(entries(data.week).slice(0, 1000).filter(([k, x]) => id(k) && x && x.title && validDate(x.date)).map(([k, x]) => [id(k), cleanMeal({ ...x, title: word(x.title, 200) })]))
             };
         }
 
@@ -5080,9 +5344,9 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             bEl('summary').textContent = `Backup${date ? ' vom ' + date : ''} mit ${withRecipes(backup.recipes.length)}. Davon ${missing === 1 ? 'fehlt 1' : `fehlen ${missing}`} in deiner Sammlung${known ? `, ${known} ${known === 1 ? 'ist' : 'sind'} schon da` : ''}.`;
             bEl('overwrite-box').classList.toggle('hidden', !known);
             bEl('overwrite').checked = false;
-            bEl('stock-box').classList.toggle('hidden', !goods && !backup.shopping.length);
+            bEl('stock-box').classList.toggle('hidden', !goods && !backup.shopping.length && !Object.keys(backup.week).length);
             bEl('stock').checked = !larder.length && !shoppingList.length;
-            bEl('stock-label').textContent = `Auch Vorratskammer (${larderCount(goods)}) und Einkaufsliste (${backup.shopping.length}) ergänzen`;
+            bEl('stock-label').textContent = `Auch Vorratskammer (${larderCount(goods)}), Einkaufsliste (${backup.shopping.length}) und Wochenplan (${Object.keys(backup.week).length}) ergänzen`;
             showStatus('backup-status', '');
             bEl('run').disabled = false;
             closeAccount();
@@ -5106,6 +5370,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 // Nur ergänzen: Was gerade im Vorrat steht, stimmt eher als das Backup
                 stock.pantry = Object.fromEntries(Object.entries(backup.pantry).filter(([id, x]) => !larder.some(y => y.id === id || y.name.toLowerCase() === x.name.toLowerCase())));
                 stock.plans = Object.fromEntries(Object.entries(backup.plans).filter(([id]) => !plans.some(p => p.id === id)));
+                stock.week = Object.fromEntries(Object.entries(backup.week).filter(([id]) => !week.some(x => x.id === id)));
                 const fresh = backup.shopping.filter(x => !shoppingList.some(y => y.id === x.id || y.text === x.text));
                 if (fresh.length) stock.items = [...shoppingList, ...fresh];
             }
@@ -5589,6 +5854,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             shoppingList = [];
             setLarder({});
             setPlans({});
+            setWeek({});
             resetTariff();
         }
 
@@ -5618,6 +5884,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                     shoppingList = snapshot.data()?.items || [];
                     takeLarder(id, snapshot.data(), snapshot.metadata.fromCache);
                     setPlans(snapshot.data()?.plans);
+                    setWeek(snapshot.data()?.week);
                     renderShoppingList();
                     updateShoppingBadge();
                 }, failed),
@@ -5634,6 +5901,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         function showRecipes() {
             renderRecipes();
             renderFavorites();
+            renderWeek();
             if (activeView !== 'detail' || !currentRecipeDetail) return;
             const fresh = recipes.find(r => r.id === currentRecipeDetail.id);
             if (!fresh) switchView('recipes');
@@ -5678,12 +5946,13 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         };
         // Jedes Produkt ist ein eigenes Feld, damit sich zwei Familienmitglieder nicht gegenseitig überschreiben.
         // Vorrat, eingeplante Rezepte und Einkaufsliste ändern sich zusammen oder gar nicht.
-        cloud.saveStock = ({ pantry, plans, items }) => {
+        cloud.saveStock = ({ pantry, plans, week, items }) => {
             const data = {};
             const fields = changes => Object.fromEntries(Object.entries(changes).map(([id, x]) => [id, x ? clean(x) : deleteField()]));
             // Leere Angaben weglassen, sie würden sonst das ganze Feld leeren
             if (pantry && Object.keys(pantry).length) data.pantry = fields(pantry);
             if (plans && Object.keys(plans).length) data.plans = fields(plans);
+            if (week && Object.keys(week).length) data.week = fields(week);
             if (items) data.items = clean(items);
             if (cloud.ready && Object.keys(data).length) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), data, { merge: true }).catch(saveFailed);
         };
