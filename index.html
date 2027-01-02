@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=46">
+    <link rel="stylesheet" href="app.css?v=47">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -295,6 +295,7 @@
                             <i class="fa-solid fa-cart-shopping text-amber-500"></i> Einkaufsliste
                         </h1>
                     </div>
+                    <button type="button" onclick="openSpend()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 text-sm font-bold"><i class="fa-solid fa-chart-simple mr-2 text-emerald-600"></i>Ausgaben ansehen</button>
                     <button onclick="clearShoppingList()" class="px-4 py-2 bg-gray-100 hover:bg-rose-50 hover:text-rose-600 text-slateMuted font-bold text-xs sm:text-sm rounded-xl transition-all">
                         <i class="fa-solid fa-trash-can mr-2"></i>Liste leeren
                     </button>
@@ -347,6 +348,7 @@
                         <button type="button" onclick="speakLarder(true)" class="px-3 py-3 rounded-xl bg-cooking text-white text-sm font-bold"><i class="fa-solid fa-microphone mr-2"></i>Entnehmen</button>
                     </div>
                     <button type="button" id="larder-cook" onclick="openPantry()" class="hidden w-full sm:w-auto px-5 py-3 rounded-xl bg-white border border-gray-200 text-sm font-bold"><i class="fa-solid fa-carrot mr-2 text-amber-500"></i>Was kann ich daraus kochen?</button>
+                    <button type="button" onclick="openSpend()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-white border border-gray-200 text-sm font-bold"><i class="fa-solid fa-chart-simple mr-2 text-emerald-600"></i>Ausgaben ansehen</button>
                     <form onsubmit="addLarderItem(event)" class="space-y-2">
                         <div class="flex gap-2">
                         <input type="text" id="larder-input" maxlength="80" aria-label="Produkt eintragen" placeholder="z.B. 500 g Nudeln" class="min-w-0 flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
@@ -377,6 +379,35 @@
                     <p id="remind-status" role="status" class="hidden text-xs font-semibold"></p>
                     <p class="text-xs font-medium text-slateMuted">Die Benachrichtigung gilt für dieses Gerät und geht auf Android in der installierten App. Für iPhone und andere Geräte gibt es die Kalenderdatei.</p>
                 </div>
+            </div>
+
+            <!-- AUSGABEN -->
+            <div id="view-spend" class="hidden space-y-4">
+                <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <button type="button" aria-label="Zurück zur Vorratskammer" onclick="switchView('larder')" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100"><i class="fa-solid fa-arrow-left"></i></button>
+                        <h1 class="text-2xl font-extrabold">Ausgaben</h1>
+                    </div>
+                    <div role="group" aria-label="Zeitraum" class="flex bg-gray-100 p-1 rounded-xl gap-1 sm:max-w-sm"><button type="button" id="spend-mode-month" aria-pressed="true" onclick="setSpendYear(false)" class="flex-1 px-4 py-2 rounded-lg text-sm font-bold">Monat</button><button type="button" id="spend-mode-year" aria-pressed="false" onclick="setSpendYear(true)" class="flex-1 px-4 py-2 rounded-lg text-sm font-bold">Jahr</button></div>
+                    <div class="flex items-center justify-between sm:max-w-sm">
+                        <button type="button" aria-label="Zurückblättern" onclick="moveSpend(-1)" class="w-11 h-11 rounded-xl bg-gray-100"><i class="fa-solid fa-chevron-left"></i></button>
+                        <h2 id="spend-period" class="font-extrabold text-lg"></h2>
+                        <button type="button" id="spend-next" aria-label="Weiterblättern" onclick="moveSpend(1)" class="w-11 h-11 rounded-xl bg-gray-100 disabled:opacity-40"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                    <div><p id="spend-total" role="status" class="text-3xl font-extrabold"></p><p id="spend-facts" class="mt-1 text-sm font-semibold text-slateMuted"></p></div>
+                    <button type="button" onclick="editSpend()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-700 text-white text-sm font-bold"><i class="fa-solid fa-plus mr-2"></i>Einkauf von Hand eintragen</button>
+                </div>
+                <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100">
+                    <h2 id="spend-chart-title" class="font-extrabold text-base mb-3"></h2>
+                    <div id="spend-chart" class="h-44 flex gap-0.5"></div>
+                    <details id="spend-table-box" class="mt-3 text-sm"><summary class="cursor-pointer text-xs font-bold text-slateMuted">Als Tabelle</summary><table class="mt-2 w-full"><tbody id="spend-table"></tbody></table></details>
+                </div>
+                <p id="spend-empty" class="hidden bg-white rounded-3xl p-5 shadow-soft border border-gray-100 text-sm font-semibold text-center"></p>
+                <div id="spend-details" class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                    <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100"><h2 class="font-extrabold text-base mb-3">Wofür</h2><div id="spend-groups" class="space-y-3"></div></div>
+                    <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100"><h2 class="font-extrabold text-base mb-3">Wo</h2><div id="spend-stores" class="space-y-3"></div></div>
+                </div>
+                <div id="spend-list-box" class="hidden bg-white rounded-3xl p-5 shadow-soft border border-gray-100"><h2 class="font-extrabold text-base mb-2">Einkäufe</h2><div id="spend-list"></div></div>
             </div>
 
             <!-- VIEW 4: RECIPE DETAIL VIEW -->
@@ -541,7 +572,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 46</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 47</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -869,6 +900,23 @@
         <img id="photo-viewer-image" alt="Aufgenommenes Rezept" class="mx-auto min-h-full object-contain">
     </div>
 
+    <!-- AUSGABE EINTRAGEN -->
+    <div id="spend-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <form onsubmit="saveSpendForm(event)" class="bg-white rounded-3xl max-w-md w-full shadow-elevated p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="spend-form-title" class="font-extrabold text-lg"></h3>
+                <button type="button" aria-label="Schließen" onclick="closeSpendForm()" class="w-8 h-8 rounded-full bg-gray-200/70 hover:bg-gray-300"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+            <label class="block text-sm font-bold">Summe in Euro<input type="text" id="spend-sum" inputmode="decimal" maxlength="12" placeholder="z.B. 45,90" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
+            <label class="block text-sm font-bold">Datum<input type="date" id="spend-date" min="2020-01-01" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium block h-11"></label>
+            <label class="block text-sm font-bold">Geschäft<input type="text" id="spend-store" maxlength="40" placeholder="z.B. Wochenmarkt" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
+            <div class="flex gap-2">
+                <button type="button" id="spend-delete" onclick="deleteSpend()" class="px-4 py-2.5 rounded-xl border border-gray-200 text-rose-600 text-sm font-bold">Löschen</button>
+                <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-bold">Speichern</button>
+            </div>
+        </form>
+    </div>
+
     <!-- VORRAT: PRODUKT BEARBEITEN -->
     <div id="larder-modal" class="hidden fixed inset-0 bg-scrim/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
         <form onsubmit="saveLarderItem(event)" class="bg-white rounded-3xl max-w-md w-full shadow-elevated p-6 space-y-4">
@@ -996,6 +1044,15 @@
                 </div>
                 <p id="receipt-status" role="status" class="hidden text-sm font-semibold whitespace-pre-line"></p>
                 <button type="button" id="receipt-retry" onclick="retryReceipt()" class="hidden w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">Noch einmal versuchen</button>
+                <div id="receipt-spend-box" class="hidden p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
+                    <label class="flex items-center gap-2 text-sm font-bold"><input type="checkbox" id="receipt-spend" onchange="renderReceipt()" class="h-5 w-5 rounded flex-shrink-0">In die Ausgaben übernehmen</label>
+                    <p id="receipt-spend-hint" class="text-xs font-semibold text-amber-700"></p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-xs font-bold">Summe in Euro<input type="text" id="receipt-total" inputmode="decimal" maxlength="12" class="mt-1 block w-full h-10 px-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium"></label>
+                        <label class="min-w-0 text-xs font-bold">Datum<input type="date" id="receipt-date" min="2020-01-01" class="mt-1 block w-full h-10 px-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium min-w-0"></label>
+                        <label class="col-span-2 text-xs font-bold">Geschäft<input type="text" id="receipt-store" maxlength="40" class="mt-1 block w-full h-10 px-2.5 bg-white border border-gray-200 rounded-lg text-sm font-medium"></label>
+                    </div>
+                </div>
                 <div id="receipt-question" class="hidden pt-1">
                     <h4 id="receipt-ask" class="font-extrabold text-base"></h4>
                     <div class="flex gap-2 mt-2">
@@ -1005,7 +1062,7 @@
                     <label id="receipt-guess-box" class="flex items-start gap-2 mt-3 text-sm font-semibold"><input type="checkbox" id="receipt-guess" onchange="toggleGuess(this.checked)" class="h-5 w-5 rounded flex-shrink-0"><span>Haltbarkeit schätzen<span class="block text-xs font-medium text-slateMuted">Richtwerte für ungeöffnete Frischware im Kühlschrank. Es gilt immer das Datum auf der Packung, vor allem bei Fleisch und Fisch.</span></span></label>
                 </div>
                 <div id="receipt-items" class="divide-y divide-gray-100"></div>
-                <p id="receipt-privacy" class="text-[11px] text-slateMuted">Das Foto geht zum Auslesen an die KI von Google. Gespeichert werden nur die Produkte. Kartendaten auf dem Bon kannst du vorher umknicken.</p>
+                <p id="receipt-privacy" class="text-[11px] text-slateMuted">Das Foto geht zum Auslesen an die KI von Google. Gespeichert werden nur die Produkte und für die Ausgaben Geschäft, Datum und Summen. Kartendaten auf dem Bon kannst du vorher umknicken.</p>
             </div>
             <div id="receipt-footer" class="hidden p-4 border-t border-gray-100"><button type="button" id="receipt-accept" onclick="acceptReceipt()" class="w-full px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-60"></button></div>
         </div>
@@ -1208,6 +1265,7 @@
             document.getElementById('view-shopping').classList.add('hidden');
             document.getElementById('view-larder').classList.add('hidden');
             document.getElementById('view-week').classList.add('hidden');
+            document.getElementById('view-spend').classList.add('hidden');
             document.getElementById('view-detail').classList.add('hidden');
 
             document.getElementById(`view-${viewName}`).classList.remove('hidden');
@@ -1218,13 +1276,14 @@
             else if (viewName === 'shopping') renderShoppingList();
             else if (viewName === 'larder') renderLarder();
             else if (viewName === 'week') renderWeek();
+            else if (viewName === 'spend') renderSpend();
             else if (viewName === 'detail' && recipeId) loadRecipeDetail(recipeId);
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function updateNav(viewName) {
-            const active = viewName === 'detail' ? 'recipes' : viewName;
+            const active = { detail: 'recipes', spend: 'larder' }[viewName] || viewName;
             ['recipes', 'favorites', 'larder', 'week', 'shopping'].forEach(v => {
                 const on = v === active;
                 const mob = document.getElementById(`mob-nav-${v}`);
@@ -3987,8 +4046,151 @@ Regeln:
             if (changes.pantry) setLarder(merged(larder, changes.pantry));
             if (changes.plans) setPlans(merged(plans, changes.plans));
             if (changes.week) setWeek(merged(week, changes.week));
+            if (changes.spend) setSpend(merged(spend, changes.spend));
             if (changes.items) { shoppingList = changes.items; updateShoppingBadge(); renderShoppingList(); }
             window.cloud.saveStock(changes);
+        }
+
+        // ---------- Ausgaben ----------
+        // Je Einkauf: { id, d: Datum, s: Geschäft, t: Summe in Cent, g: Cent je Bereich, o: Pfand, Tüten und Rabatte in Cent }
+        let spend = [], spendYear = false, spendAt = '', spendEdit = null, receiptBon = null;
+        const euro = cents => (cents / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+        const toCents = v => { const n = Math.round(Number(v) * 100); return Number.isFinite(n) && Math.abs(n) < 1e7 ? n : 0; };
+        function readEuro(text) {
+            const t = text.replace(/[€\s]/g, ''), plain = /,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/\.(?=\d{3}(?:\D|$))/g, '');
+            return /^\d+(?:\.\d{1,2})?$/.test(plain) ? toCents(plain) : 0;
+        }
+        function cleanSpend(x) {
+            const groups = Object.fromEntries(Object.entries(x?.g && typeof x.g === 'object' ? x.g : {}).filter(([k, v]) => LARDER_GROUPS.includes(k) && Number.isInteger(v) && v));
+            return { d: validDate(x?.d), s: String(x?.s ?? '').replace(/\s+/g, ' ').trim().slice(0, 40), t: Number.isInteger(x?.t) && x.t > 0 && x.t < 1e7 ? x.t : 0, g: groups, o: Number.isInteger(x?.o) ? x.o : 0, at: Number(x?.at) || 0 };
+        }
+        function setSpend(items) {
+            spend = Object.entries(items || {}).map(([id, x]) => ({ id, ...cleanSpend(x) })).filter(x => x.d && x.t).sort((a, b) => b.d.localeCompare(a.d) || b.at - a.at);
+            if (activeView === 'spend') renderSpend();
+        }
+        const newSpendId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+        // Nach dem Auslesen des Kassenbons: Datum, Summe und Geschäft zum Prüfen anbieten
+        function offerSpend(bon) {
+            const today = todayKey(), sum = bon.items.reduce((a, x) => a + toCents(x.price), toCents(bon.other));
+            const total = toCents(bon.total) > 0 ? toCents(bon.total) : sum, known = bon.date && bon.date <= today;
+            receiptBon = { o: toCents(bon.other) };
+            const twice = known && spend.some(x => x.d === bon.date && x.t === total);
+            rEl('spend').checked = total > 0 && !twice;
+            rEl('store').value = bon.store;
+            rEl('date').value = known ? bon.date : today;
+            rEl('date').max = today;
+            rEl('total').value = total > 0 ? (total / 100).toFixed(2).replace('.', ',') : '';
+            rEl('spend-hint').textContent = twice ? 'Dieser Einkauf steht schon in deinen Ausgaben.' : !known ? 'Das Datum war nicht lesbar, deshalb steht hier heute.' : '';
+        }
+        // Liefert die Ausgabe zum Speichern, null = keine, false = Angaben stimmen nicht
+        function receiptSpend() {
+            if (!receiptBon || !rEl('spend').checked) return null;
+            const t = readEuro(rEl('total').value), d = validDate(rEl('date').value);
+            if (!t || !d || d > todayKey()) { showToast(!t ? 'Summe für die Ausgaben bitte so eintragen: 45,90' : 'Bitte das Einkaufsdatum prüfen.'); return false; }
+            const g = {};
+            receiptItems.forEach(x => { const c = toCents(x.price); if (c) g[x.group] = (g[x.group] || 0) + c; });
+            return { [newSpendId()]: cleanSpend({ d, s: rEl('store').value, t, g, o: receiptBon.o, at: Date.now() }) };
+        }
+
+        function openSpend() {
+            spendAt = todayKey().slice(0, 7);
+            spendYear = false;
+            switchView('spend');
+        }
+        const monthTitle = (key, style = 'long') => new Date(key + '-01T12:00').toLocaleDateString('de-DE', { month: style });
+        const sumOf = list => list.reduce((a, x) => a + x.t, 0);
+        function setSpendYear(on) { spendYear = on; renderSpend(); }
+        function moveSpend(step) {
+            const [y, m] = spendAt.split('-').map(Number), i = y * 12 + m - 1 + step * (spendYear ? 12 : 1), now = todayKey().slice(0, 7);
+            const next = `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`;
+            spendAt = next > now ? now : next;
+            renderSpend();
+        }
+        function showSpendMonth(key) { spendAt = key; spendYear = false; renderSpend(); }
+
+        function renderSpend() {
+            const sEl = id => document.getElementById('spend-' + id), now = todayKey().slice(0, 7);
+            if (!spendAt) spendAt = now;
+            const year = spendAt.slice(0, 4), part = key => spend.filter(x => x.d.startsWith(key)), list = part(spendYear ? year : spendAt), total = sumOf(list);
+            ['month', 'year'].forEach(k => {
+                const on = (k === 'year') === spendYear;
+                sEl('mode-' + k).setAttribute('aria-pressed', String(on));
+                ['bg-slateDark', 'text-white'].forEach(c => sEl('mode-' + k).classList.toggle(c, on));
+                sEl('mode-' + k).classList.toggle('text-slateMuted', !on);
+            });
+            sEl('period').textContent = spendYear ? year : `${monthTitle(spendAt)} ${year}`;
+            sEl('next').disabled = spendYear ? year >= now.slice(0, 4) : spendAt >= now;
+            sEl('total').textContent = euro(total);
+            const months = [...new Set(list.map(x => x.d.slice(0, 7)))].length;
+            const [y, m] = spendAt.split('-').map(Number), before = spendYear ? String(y - 1) : m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`, last = sumOf(part(before));
+            sEl('facts').textContent = [
+                `${list.length} ${list.length === 1 ? 'Einkauf' : 'Einkäufe'}`,
+                list.length ? `im Schnitt ${euro(Math.round(total / list.length))} je Einkauf` : '',
+                spendYear && months > 1 ? `${euro(Math.round(total / months))} je Monat mit Einkäufen` : '',
+                last ? `${spendYear ? before : monthTitle(before)}: ${euro(last)}` : ''
+            ].filter(Boolean).join(' · ');
+
+            const keys = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`), sums = keys.map(k => sumOf(part(k))), max = Math.max(...sums, 1);
+            sEl('chart-title').textContent = `Ausgaben je Monat ${year}`;
+            sEl('chart').innerHTML = keys.map((k, i) => {
+                const on = spendYear || k === spendAt, label = `${monthTitle(k)} ${year}: ${euro(sums[i])}`;
+                return `<button type="button" title="${label}" aria-label="${label}" aria-current="${!spendYear && k === spendAt}" ${k > now ? 'disabled' : ''} onclick="showSpendMonth('${k}')" class="min-w-0 flex-1 h-full flex flex-col justify-end items-center">
+                    <span class="w-full border-b border-gray-300 flex-1 flex items-end justify-center"><span class="w-3/4 rounded-t ${on ? 'bg-emerald-600' : 'bg-gray-300'}" style="height:${sums[i] ? Math.max(3, sums[i] / max * 100) : 0}%"></span></span>
+                    <span class="pt-1 text-[10px] ${!spendYear && k === spendAt ? 'font-extrabold' : 'font-semibold text-slateMuted'}">${monthTitle(k, 'short').slice(0, 3)}</span></button>`;
+            }).join('');
+            sEl('table').innerHTML = keys.map((k, i) => sums[i] ? `<tr class="border-t border-gray-100"><td class="py-1.5">${monthTitle(k)}</td><td class="py-1.5 text-right">${euro(sums[i])}</td></tr>` : '').join('');
+            sEl('table-box').classList.toggle('hidden', !sums.some(Boolean));
+
+            const groups = new Map(), add = (k, v) => { if (v) groups.set(k, (groups.get(k) || 0) + v); };
+            list.forEach(x => Object.entries(x.g).forEach(([k, v]) => add(k, v)));
+            const rows = [...groups].sort((a, b) => b[1] - a[1]).map(([k, v]) => [{ 'Tiefkühler': 'Tiefgekühltes', 'Kühlschrank': 'Gekühltes (Milch, Käse, Fleisch)' }[k] || k, v]);
+            const extra = list.reduce((a, x) => a + x.o, 0), rest = total - extra - [...groups.values()].reduce((a, b) => a + b, 0);
+            if (extra) rows.push(['Pfand, Tüten und Rabatte', extra]);
+            if (rest) rows.push(['Ohne Aufteilung', rest]);
+            sEl('groups').innerHTML = spendBars(rows, total);
+            const stores = new Map();
+            list.forEach(x => { const k = x.s.toLowerCase(), old = stores.get(k) || [x.s || 'Ohne Angabe', 0]; stores.set(k, [old[0], old[1] + x.t]); });
+            sEl('stores').innerHTML = spendBars([...stores.values()].sort((a, b) => b[1] - a[1]).slice(0, 8), total);
+            sEl('details').classList.toggle('hidden', !list.length);
+            sEl('empty').classList.toggle('hidden', !!list.length);
+            sEl('empty').textContent = spend.length ? 'In diesem Zeitraum ist nichts eingetragen.' : 'Noch keine Ausgaben. Fotografiere einen Kassenbon oder trage einen Einkauf von Hand ein. Ältere Bons kannst du nachträglich einlesen: Datum und Summe liest die App vom Bon ab.';
+            sEl('list-box').classList.toggle('hidden', spendYear || !list.length);
+            sEl('list').innerHTML = spendYear ? '' : list.map(x => `<button type="button" onclick="editSpend('${safeId(x.id)}')" class="w-full py-2.5 flex items-center justify-between gap-3 text-left border-t border-gray-100"><span class="min-w-0"><span class="block text-sm font-semibold break-words">${esc(x.s || 'Ohne Angabe')}</span><span class="block text-xs text-slateMuted">${germanDate(x.d)}</span></span><span class="text-sm font-bold whitespace-nowrap">${euro(x.t)}</span></button>`).join('');
+        }
+        function spendBars(rows, total) {
+            const max = Math.max(...rows.map(r => Math.abs(r[1])), 1);
+            return rows.map(([name, v]) => `<div><div class="flex justify-between gap-3 text-sm"><span class="min-w-0 break-words font-semibold">${esc(name)}</span><span class="whitespace-nowrap">${euro(v)}${v > 0 && total ? ` <span class="text-xs text-slateMuted">${Math.round(v / total * 100)} %</span>` : ''}</span></div>${v > 0 ? `<div class="mt-1 h-2 rounded-r bg-emerald-600" style="width:${Math.max(1, v / max * 100)}%"></div>` : ''}</div>`).join('');
+        }
+
+        function editSpend(id) {
+            if (!canEditRecipes()) return;
+            const x = spend.find(y => y.id === id), today = todayKey();
+            spendEdit = x ? x.id : null;
+            document.getElementById('spend-form-title').textContent = x ? 'Einkauf bearbeiten' : 'Einkauf eintragen';
+            document.getElementById('spend-store').value = x?.s || '';
+            document.getElementById('spend-date').max = today;
+            document.getElementById('spend-date').value = x?.d || (spendAt && spendAt < today.slice(0, 7) ? spendAt + '-01' : today);
+            document.getElementById('spend-sum').value = x ? (x.t / 100).toFixed(2).replace('.', ',') : '';
+            document.getElementById('spend-delete').classList.toggle('hidden', !x);
+            document.getElementById('spend-modal').classList.remove('hidden');
+        }
+        function closeSpendForm() { document.getElementById('spend-modal').classList.add('hidden'); }
+        function saveSpendForm(e) {
+            e.preventDefault();
+            const old = spend.find(y => y.id === spendEdit), t = readEuro(document.getElementById('spend-sum').value), d = validDate(document.getElementById('spend-date').value);
+            if (!t) { showToast('Summe bitte so eintragen: 45,90'); return; }
+            if (!d || d > todayKey()) { showToast('Bitte das Datum prüfen.'); return; }
+            if (!canEditRecipes()) return;
+            saveStock({ spend: { [old?.id || newSpendId()]: cleanSpend({ g: {}, o: 0, at: Date.now(), ...old, d, t, s: document.getElementById('spend-store').value }) } });
+            closeSpendForm();
+            spendAt = d.slice(0, 7);
+            renderSpend();
+        }
+        function deleteSpend() {
+            if (!spendEdit || !canEditRecipes() || !confirm('Diesen Einkauf aus den Ausgaben löschen?')) return;
+            saveStock({ spend: { [spendEdit]: null } });
+            closeSpendForm();
         }
 
         // ---------- Wochenplan ----------
@@ -4416,6 +4618,7 @@ Regeln:
             receiptItems = [];
             receiptKey = '';
             receiptBought = '';
+            receiptBon = null;
             receiptCounted = false;
             showReceiptSource(true);
             showStatus('receipt-status', '');
@@ -4448,6 +4651,7 @@ Regeln:
         async function readReceipt() {
             const runId = ++receiptRunId, isCurrent = () => runId === receiptRunId;
             receiptItems = [];
+            receiptBon = null;
             rEl('retry').classList.add('hidden');
             renderReceipt();
             if (!navigator.onLine) { showStatus('receipt-status', 'Zum Auslesen brauchst du Internet.', true); rEl('retry').classList.remove('hidden'); return; }
@@ -4486,6 +4690,7 @@ Regeln:
                 receiptBought = bon.bought;
                 receiptItems.forEach(guessItem);
                 receiptKey = bon.key;
+                offerSpend(bon);
                 if (!receiptCounted) { receiptCounted = true; countAi(); }
                 showStatus('receipt-status', [`${larderCount(bon.items.length)} erkannt${bon.store ? ' bei ' + bon.store : ''}.`, ...bon.notes].join('\n'), bon.notes.length > 0);
             } catch (e) {
@@ -4520,14 +4725,14 @@ Regeln:
             }).filter(x => x.name);
             if (data.error || !items.length) throw aiError('Auf dem Foto konnte die KI keinen Kassenbon lesen. Am besten näher herangehen und für gutes Licht sorgen.');
             const notes = [], total = Number(data.total), sum = items.reduce((a, x) => a + x.price, Number(data.other) || 0);
-            const euro = v => v.toFixed(2).replace('.', ',') + ' €';
+            const inEuro = v => v.toFixed(2).replace('.', ',') + ' €';
             // Gegenprobe mit der Endsumme: So fallen übersehene Zeilen auf
-            if (total > 0 && Math.abs(total - sum) > 0.05) notes.push(`Die gelesenen Preise ergeben ${euro(sum)}, auf dem Bon stehen ${euro(total)}. Vielleicht fehlt ein Produkt oder eine Menge stimmt nicht.`);
+            if (total > 0 && Math.abs(total - sum) > 0.05) notes.push(`Die gelesenen Preise ergeben ${inEuro(sum)}, auf dem Bon stehen ${inEuro(total)}. Vielleicht fehlt ein Produkt oder eine Menge stimmt nicht.`);
             const key = total > 0 ? [word(data.store, 40).toLowerCase(), word(data.date, 20), total.toFixed(2)].join('|') : '';
             if (key && knownReceipts().includes(key)) notes.push('Diesen Bon hast du anscheinend schon übernommen. Noch einmal übernehmen würde alles doppelt zählen.');
             // Gerechnet wird ab dem Kaufdatum, wenn es glaubhaft ist
             const date = validDate(data.date), age = date ? -daysLeft(date) : -1;
-            return { items, notes, key, store: word(data.store, 40), bought: age >= 0 && age <= 14 ? date : '' };
+            return { items, notes, key, store: word(data.store, 40), date, total: data.total, other: data.other, bought: age >= 0 && age <= 14 ? date : '' };
         }
 
         function renderReceipt() {
@@ -4538,6 +4743,7 @@ Regeln:
             renderSpeaking();
             renderArticles();
             rEl('question').classList.toggle('hidden', !receiptItems.length);
+            rEl('spend-box').classList.toggle('hidden', !receiptBon);
             rEl('guess-box').classList.toggle('hidden', !!speaking?.take);
             rEl('guess').checked = !readSetting(GUESS_OFF);
             rEl('ask').textContent = speaking?.take ? 'Was soll aus der Vorratskammer raus?' : 'Was soll in die Vorratskammer?';
@@ -4550,7 +4756,7 @@ Regeln:
                             <input type="text" aria-label="Produkt" maxlength="60" value="${esc(x.name)}" ${x.take ? 'readonly' : ''} oninput="receiptItems[${i}].name = this.value" onchange="renameReceiptItem(${i})" class="min-w-0 flex-1 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold">
                             <input type="text" aria-label="Menge" maxlength="30" value="${esc(x.amount)}" oninput="receiptItems[${i}].amount = this.value; renderTaking()" ${x.take ? 'placeholder="alles"' : ''} class="w-28 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
                         </div>
-                        ${x.take ? `<p id="taking-${i}" class="text-[11px] font-semibold break-words"></p>` : `<p class="text-[11px] text-slateMuted break-words">${x.line ? `Bon: ${esc(x.line)} · ` : ''}${old ? `Schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>
+                        ${x.take ? `<p id="taking-${i}" class="text-[11px] font-semibold break-words"></p>` : `<p class="text-[11px] text-slateMuted break-words">${[x.line ? `Bon: ${esc(x.line)}` : '', old ? `Schon da: ${esc(formatAmount(old)) || 'ja'}` : ''].filter(Boolean).join(' · ')}</p>
                         <label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Lagerort<select onchange="setReceiptPlace(${i}, this.value)" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark">${placeOptions(placeOf(x.group))}</select></label>`}
                         ${x.take ? '' : `<label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Haltbar bis<input type="date" id="best-${i}" min="2020-01-01" max="2099-12-31" value="${validDate(x.best)}" onchange="setReceiptDate(${i}, this.value)" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark"><span id="guess-${i}" class="${x.guess ? '' : 'hidden '}text-amber-700">geschätzt</span></label>`}
                         ${x.planned ? `<p class="text-[11px] font-bold text-amber-700 break-words">${esc(x.planned)}</p>` : ''}
@@ -4586,7 +4792,7 @@ Regeln:
         function updateReceiptButton() {
             rEl('accept').disabled = !!articles?.busy || ['öffnet', 'nimmt auf', 'KI'].includes(speaking?.state);
             const n = receiptItems.filter(x => x.checked).length;
-            rEl('accept').textContent = speaking?.take ? (n ? `${larderCount(n)} entnehmen` : 'Nichts entnehmen') : n ? `${larderCount(n)} in die Vorratskammer` : speaking || articles ? 'Nichts übernehmen' : 'Nichts übernehmen, Einkauf abschließen';
+            rEl('accept').textContent = speaking?.take ? (n ? `${larderCount(n)} entnehmen` : 'Nichts entnehmen') : n ? `${larderCount(n)} in die Vorratskammer` : speaking || articles ? 'Nichts übernehmen' : receiptBon && rEl('spend').checked ? 'Nur die Ausgabe speichern' : 'Nichts übernehmen, Einkauf abschließen';
         }
 
         function acceptReceipt() {
@@ -4596,15 +4802,17 @@ Regeln:
             const wrong = chosen.find(x => x.amount.trim() && parseAmount(x.amount).n === null);
             if (wrong) { showToast(`Menge bei „${wrong.name}“ bitte so eintragen: 500 g, 2 Dosen oder 3`); return; }
             const pantry = larderAdditions(chosen.map(x => ({ name: x.name.trim(), ...parseAmount(x.amount), group: x.group, stockId: x.stockId, best: x.best, guess: x.guess })));
+            const cost = receiptSpend();
+            if (cost === false) return;
             // Gekauft ist gekauft: auch nicht Übernommenes ist auf der Einkaufsliste erledigt
             const done = new Set(receiptItems.flatMap(x => x.shopIds));
             const items = shoppingList.filter(i => !done.has(i.id)), crossed = shoppingList.length - items.length;
-            saveStock({ pantry, ...(crossed ? { items } : {}) });
+            saveStock({ pantry, ...(crossed ? { items } : {}), ...(cost ? { spend: cost } : {}) });
             try { if (receiptKey) localStorage.setItem('gourmetchef_bons', JSON.stringify([...new Set([...knownReceipts(), receiptKey])].slice(-30))); } catch (e) { /* nicht schlimm */ }
             const fromList = receiptFromList;
             closeReceipt();
             switchView('larder');
-            showToast(`${chosen.length ? larderCount(chosen.length) + ' übernommen' : 'Nichts übernommen'}${!fromList && crossed ? `, ${crossed} von der Einkaufsliste erledigt` : ''}`);
+            showToast(`${chosen.length ? larderCount(chosen.length) + ' übernommen' : cost ? 'Ausgabe gespeichert' : 'Nichts übernommen'}${!fromList && crossed ? `, ${crossed} von der Einkaufsliste erledigt` : ''}`);
         }
 
         // ---------- Artikel fotografieren ----------
@@ -5922,11 +6130,11 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
 
         async function saveBackup() {
             if (!canEditRecipes()) return;
-            if (!recipes.length && !larder.length && !shoppingList.length) { showToast('Es gibt noch nichts zu sichern.'); return; }
+            if (!recipes.length && !larder.length && !shoppingList.length && !spend.length) { showToast('Es gibt noch nichts zu sichern.'); return; }
             const byId = list => Object.fromEntries(list.map(({ id, ...x }) => [id, x]));
             const now = new Date(), two = n => String(n).padStart(2, '0');
             const name = `Schmauskammer-Backup-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.json`;
-            const text = JSON.stringify({ app: 'Schmauskammer', format: 1, savedAt: now.toISOString(), recipes, shopping: shoppingList, pantry: byId(larder), plans: byId(plans), week: byId(week) }, null, 1);
+            const text = JSON.stringify({ app: 'Schmauskammer', format: 1, savedAt: now.toISOString(), recipes, shopping: shoppingList, pantry: byId(larder), plans: byId(plans), week: byId(week), spend: byId(spend) }, null, 1);
             const file = new File([text], name, { type: 'application/json' });
             const done = message => {
                 try { localStorage.setItem(BACKUP_DATE, now.getTime()); } catch (e) { /* nicht schlimm */ }
@@ -5976,7 +6184,8 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 plans: Object.fromEntries(entries(data.plans).slice(0, 200).filter(([k, x]) => id(k) && x && x.title).map(([k, x]) => [id(k), {
                     title: word(x.title, 200), at: Number(x.at) || 0, used: (Array.isArray(x.used) ? x.used : []).slice(0, 200).filter(u => u && u.name).map(product)
                 }])),
-                week: Object.fromEntries(entries(data.week).slice(0, 1000).filter(([k, x]) => id(k) && x && x.title && validDate(x.date)).map(([k, x]) => [id(k), cleanMeal({ ...x, title: word(x.title, 200) })]))
+                week: Object.fromEntries(entries(data.week).slice(0, 1000).filter(([k, x]) => id(k) && x && x.title && validDate(x.date)).map(([k, x]) => [id(k), cleanMeal({ ...x, title: word(x.title, 200) })])),
+                spend: Object.fromEntries(entries(data.spend).slice(0, 5000).map(([k, x]) => [id(k), cleanSpend(x)]).filter(([k, x]) => k && x.d && x.t))
             };
         }
 
@@ -6001,9 +6210,9 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             bEl('summary').textContent = `Backup${date ? ' vom ' + date : ''} mit ${withRecipes(backup.recipes.length)}. Davon ${missing === 1 ? 'fehlt 1' : `fehlen ${missing}`} in deiner Sammlung${known ? `, ${known} ${known === 1 ? 'ist' : 'sind'} schon da` : ''}.`;
             bEl('overwrite-box').classList.toggle('hidden', !known);
             bEl('overwrite').checked = false;
-            bEl('stock-box').classList.toggle('hidden', !goods && !backup.shopping.length && !Object.keys(backup.week).length);
+            bEl('stock-box').classList.toggle('hidden', !goods && !backup.shopping.length && !Object.keys(backup.week).length && !Object.keys(backup.spend).length);
             bEl('stock').checked = !larder.length && !shoppingList.length;
-            bEl('stock-label').textContent = `Auch Vorratskammer (${larderCount(goods)}), Einkaufsliste (${backup.shopping.length}) und Wochenplan (${Object.keys(backup.week).length}) ergänzen`;
+            bEl('stock-label').textContent = `Auch Vorratskammer (${larderCount(goods)}), Einkaufsliste (${backup.shopping.length}), Wochenplan (${Object.keys(backup.week).length}) und Ausgaben (${Object.keys(backup.spend).length}) ergänzen`;
             showStatus('backup-status', '');
             bEl('run').disabled = false;
             closeAccount();
@@ -6028,6 +6237,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                 stock.pantry = Object.fromEntries(Object.entries(backup.pantry).filter(([id, x]) => !larder.some(y => y.id === id || y.name.toLowerCase() === x.name.toLowerCase())));
                 stock.plans = Object.fromEntries(Object.entries(backup.plans).filter(([id]) => !plans.some(p => p.id === id)));
                 stock.week = Object.fromEntries(Object.entries(backup.week).filter(([id]) => !week.some(x => x.id === id)));
+                stock.spend = Object.fromEntries(Object.entries(backup.spend).filter(([id]) => !spend.some(x => x.id === id)));
                 const fresh = backup.shopping.filter(x => !shoppingList.some(y => y.id === x.id || y.text === x.text));
                 if (fresh.length) stock.items = [...shoppingList, ...fresh];
             }
@@ -6514,6 +6724,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
             setLarder({});
             setPlans({});
             setWeek({});
+            setSpend({});
             resetTariff();
         }
 
@@ -6544,6 +6755,7 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
                     takeLarder(id, snapshot.data(), snapshot.metadata.fromCache);
                     setPlans(snapshot.data()?.plans);
                     setWeek(snapshot.data()?.week);
+                    setSpend(snapshot.data()?.spend);
                     renderShoppingList();
                     updateShoppingBadge();
                 }, failed),
@@ -6605,13 +6817,14 @@ Ist nur ein Gericht ohne Rezepttext zu sehen, erstelle ein passendes Rezept und 
         };
         // Jedes Produkt ist ein eigenes Feld, damit sich zwei Familienmitglieder nicht gegenseitig überschreiben.
         // Vorrat, eingeplante Rezepte und Einkaufsliste ändern sich zusammen oder gar nicht.
-        cloud.saveStock = ({ pantry, plans, week, items }) => {
+        cloud.saveStock = ({ pantry, plans, week, items, spend }) => {
             const data = {};
             const fields = changes => Object.fromEntries(Object.entries(changes).map(([id, x]) => [id, x ? clean(x) : deleteField()]));
             // Leere Angaben weglassen, sie würden sonst das ganze Feld leeren
             if (pantry && Object.keys(pantry).length) data.pantry = fields(pantry);
             if (plans && Object.keys(plans).length) data.plans = fields(plans);
             if (week && Object.keys(week).length) data.week = fields(week);
+            if (spend && Object.keys(spend).length) data.spend = fields(spend);
             if (items) data.items = clean(items);
             if (cloud.ready && Object.keys(data).length) setDoc(doc(db, 'collections', currentId, 'data', 'shopping'), data, { merge: true }).catch(saveFailed);
         };
