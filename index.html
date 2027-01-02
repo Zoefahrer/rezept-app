@@ -9,7 +9,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-apple.png">
-    <link rel="stylesheet" href="app.css?v=45">
+    <link rel="stylesheet" href="app.css?v=46">
     <script>
         // Vor dem ersten Zeichnen, damit es im Dunkeln nicht kurz weiß aufblitzt
         const DESIGN = 'gourmetchef_design', darkDevice = matchMedia('(prefers-color-scheme: dark)');
@@ -362,6 +362,10 @@
                     <p id="expiry-note" class="hidden mt-2 text-xs font-medium text-slateMuted">„Mindestens haltbar bis“: oft noch gut, bitte ansehen, riechen und probieren. „Zu verbrauchen bis“, z.B. bei Hackfleisch: danach nicht mehr essen.</p>
                     <button type="button" id="expiry-cook" onclick="openPantry()" class="hidden mt-3 px-4 py-2.5 rounded-xl bg-slateDark text-white text-sm font-bold"><i class="fa-solid fa-carrot mr-2"></i>Etwas daraus kochen</button>
                 </div>
+                <div>
+                    <div id="larder-places" role="group" aria-label="Lagerort" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    <p id="larder-place-hint" class="hidden mt-2 text-xs font-semibold text-slateMuted"></p>
+                </div>
                 <div id="larder-list" class="space-y-4"></div>
                 <div class="bg-white rounded-3xl p-5 shadow-soft border border-gray-100 space-y-3">
                     <h2 class="font-extrabold text-base">An Haltbarkeit erinnern</h2>
@@ -537,7 +541,7 @@
                 <!-- KI-ASSISTENT -->
                 <div id="ai-panel" class="rounded-2xl border border-orange-100 bg-orange-50/60 p-4 space-y-3">
                     <div class="flex items-center gap-2 font-extrabold text-sm text-slateDark">
-                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 45</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-cooking"></i> <span id="ai-title">Rezept mit KI erstellen</span> <span class="ml-auto text-[10px] font-semibold text-gray-400">Version 46</span>
                     </div>
                     <div id="ai-tabs" class="grid grid-cols-6 sm:grid-cols-5 bg-white p-1 rounded-xl gap-1 border border-orange-100">
                         <button type="button" id="ai-tab-link" onclick="setAiMode('link')" class="col-span-2 sm:col-span-1 px-2 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-link mr-1"></i>Link / Video</button>
@@ -875,7 +879,7 @@
             <label class="block text-sm font-bold">Produkt<input type="text" id="larder-name" required maxlength="60" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
             <label class="block text-sm font-bold">Menge<input type="text" id="larder-amount" maxlength="30" placeholder="z.B. 500 g, 2 Dosen, 1 l" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></label>
             <label class="block text-sm font-bold">Haltbar bis<input type="date" id="larder-best" min="2020-01-01" max="2099-12-31" class="mt-1 block w-full h-11 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"><span id="larder-guess" class="hidden block mt-1 text-xs font-medium text-amber-700">Geschätzt. Bitte auf der Packung nachsehen und das Datum ändern.</span></label>
-            <label class="block text-sm font-bold">Bereich<select id="larder-group" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></select></label>
+            <label class="block text-sm font-bold">Lagerort<select id="larder-group" class="mt-1 w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"></select></label>
             <div class="flex gap-2">
                 <button type="button" onclick="deleteLarderItem()" class="px-4 py-2.5 rounded-xl border border-gray-200 text-rose-600 text-sm font-bold">Entfernen</button>
                 <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Speichern</button>
@@ -3789,7 +3793,7 @@ Regeln:
             const now = Date.now(), changes = {}, items = larder.map(x => ({ ...x }));
             products.forEach((p, i) => {
                 const same = x => x.name.toLowerCase() === p.name.toLowerCase();
-                const best = validDate(p.best), fits = x => x.best === best && (x.n === null || p.n === null || x.unit === p.unit);
+                const best = validDate(p.best), fits = x => x.best === best && (!p.group || placeOf(x.group) === placeOf(p.group)) && (x.n === null || p.n === null || x.unit === p.unit);
                 let target = items.find(x => stockKey(x) === p.stockId && fits(x)) || items.find(x => same(x) && fits(x));
                 const guess = !!best && p.guess === true;
                 if (target) {
@@ -3805,8 +3809,48 @@ Regeln:
             return changes;
         }
 
+        // ---------- Lagerorte ----------
+        // Gespeichert wird nur der Bereich, der Lagerort ergibt sich daraus. Ältere Vorräte passen so ohne Umstellung.
+        const PLACES = {
+            frost: { name: 'Gefrierschrank', where: 'im Gefrierschrank', to: 'in den Gefrierschrank', icon: 'fa-snowflake', color: 'text-sky-600', group: 'Tiefkühler' },
+            kalt: { name: 'Kühlschrank', where: 'im Kühlschrank', to: 'in den Kühlschrank', icon: 'fa-temperature-low', color: 'text-sky-600', group: 'Kühlschrank' },
+            vorrat: { name: 'Vorratsschrank', where: 'im Vorratsschrank', to: 'in den Vorratsschrank', note: 'ungekühlt', icon: 'fa-jar', color: 'text-amber-600', group: 'Trockenes & Konserven' }
+        };
+        const placeOf = group => Object.keys(PLACES).find(k => k !== 'vorrat' && PLACES[k].group === group) || 'vorrat';
+        // Bereich behalten, wenn er zum gewünschten Lagerort passt
+        const groupIn = (place, group) => placeOf(group) === place ? group : PLACES[place].group;
+        const placeOptions = place => Object.entries(PLACES).map(([k, p]) => `<option value="${k}" ${k === place ? 'selected' : ''}>${p.name}</option>`).join('');
+
+        let larderPlace = ''; // leer = alle
+        function setLarderPlace(place) {
+            larderPlace = place;
+            renderLarder();
+        }
+        function renderLarderPlaces() {
+            const box = document.getElementById('larder-places');
+            box.classList.toggle('hidden', !larder.length && !larderPlace);
+            box.innerHTML = [['', { name: 'Alles', icon: 'fa-list-check', color: 'text-slateMuted' }], ...Object.entries(PLACES)].map(([k, p]) => {
+                const on = k === larderPlace, n = k ? larder.filter(x => placeOf(x.group) === k).length : larder.length;
+                return `<button type="button" aria-pressed="${on}" onclick="setLarderPlace('${k}')" class="px-2 py-2.5 rounded-xl text-xs sm:text-sm font-bold border ${on ? 'bg-slateDark text-white border-transparent' : 'bg-white border-gray-200'}"><i class="fa-solid ${p.icon} mr-1.5 ${on ? '' : p.color}"></i>${p.name} ${n}</button>`;
+            }).join('');
+            const hint = document.getElementById('larder-place-hint');
+            hint.classList.toggle('hidden', !larderPlace);
+            hint.textContent = larderPlace ? `Was du jetzt eintippst, einsprichst oder fotografierst, kommt ${PLACES[larderPlace].to}. Kassenbons sortiert die App selbst ein.` : '';
+        }
+        // Foto und Sprache: gewählter Lagerort geht vor
+        function usePlace(items) {
+            if (larderPlace) items.forEach(x => { if (!x.take) x.group = groupIn(larderPlace, x.group); });
+        }
+        function setReceiptPlace(i, place) {
+            const x = receiptItems[i];
+            x.group = groupIn(place, guessGroup(x.name));
+            guessItem(x);
+            showGuess(i);
+        }
+
         function renderLarder() {
             const box = document.getElementById('larder-list');
+            renderLarderPlaces();
             renderExpiry();
             renderReminder();
             document.getElementById('larder-cook').classList.toggle('hidden', !larderFood().length);
@@ -3814,16 +3858,21 @@ Regeln:
                 box.innerHTML = '<div class="bg-white rounded-3xl p-8 text-center shadow-soft border border-gray-100"><h3 class="font-bold mb-1">Deine Vorratskammer ist noch leer</h3><p class="text-sm text-slateMuted">Fotografiere einen Kassenbon, sprich deine Produkte ein oder tippe sie ein. Auf der Einkaufsliste Abgehaktes kannst du auch hierher übernehmen.</p></div>';
                 return;
             }
-            box.innerHTML = LARDER_GROUPS.map(group => {
+            const groupCard = (group, title) => {
                 const items = larder.filter(x => x.group === group);
                 return !items.length ? '' : `<div class="bg-white rounded-3xl p-4 shadow-soft border border-gray-100">
-                    <h2 class="font-extrabold text-sm px-2 pb-1">${esc(group)} <span class="font-semibold text-slateMuted">${items.length}</span></h2>
-                    ${items.map(x => `<div class="flex items-center gap-2 py-1.5 px-2 border-t border-gray-100">
+                    ${title ? `<h3 class="font-extrabold text-sm px-2 pb-1">${esc(group)} <span class="font-semibold text-slateMuted">${items.length}</span></h3>` : ''}
+                    ${items.map((x, i) => `<div class="flex items-center gap-2 py-1.5 px-2 ${title || i ? 'border-t border-gray-100' : ''}">
                         <button type="button" onclick="editLarderItem('${safeId(x.id)}')" class="min-w-0 flex-1 text-left py-1"><span class="block text-sm font-semibold break-words">${esc(x.name)}</span><span class="block text-xs text-slateMuted">${esc(formatAmount(x)) || 'vorhanden'}${x.best ? ` · <span class="${bestColor(x.best)}">${bestLabel(x)}</span>` : ''}</span></button>
                         <button type="button" aria-label="${esc(x.name)}: weniger" onclick="stepLarderItem('${safeId(x.id)}', -1)" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark"><i class="fa-solid ${x.n === null ? 'fa-xmark' : 'fa-minus'} text-xs"></i></button>
                         ${x.n === null ? '' : `<button type="button" aria-label="${esc(x.name)}: mehr" onclick="stepLarderItem('${safeId(x.id)}', 1)" class="w-10 h-10 flex-shrink-0 rounded-xl bg-gray-100 text-slateDark"><i class="fa-solid fa-plus text-xs"></i></button>`}
                     </div>`).join('')}
                 </div>`;
+            };
+            box.innerHTML = Object.entries(PLACES).filter(([k]) => !larderPlace || k === larderPlace).map(([k, p]) => {
+                const n = larder.filter(x => placeOf(x.group) === k).length;
+                if (!n) return larderPlace ? `<p class="bg-white rounded-3xl p-8 text-center shadow-soft border border-gray-100 text-sm font-semibold">${p.where[0].toUpperCase() + p.where.slice(1)} ist noch nichts eingetragen.</p>` : '';
+                return `<section class="space-y-3"><h2 class="font-extrabold text-lg px-2"><i class="fa-solid ${p.icon} ${p.color} mr-2"></i>${p.name} <span class="text-sm font-semibold text-slateMuted">${p.note ? p.note + ' · ' : ''}${n}</span></h2>${LARDER_GROUPS.filter(g => placeOf(g) === k).map(g => groupCard(g, k === 'vorrat')).join('')}</section>`;
             }).join('');
         }
 
@@ -3841,7 +3890,7 @@ Regeln:
             const product = parseProduct(input.value);
             if (!product.name) { showToast('Bitte auch das Produkt eintragen, z.B. 500 g Nudeln.'); return; }
             const dateField = document.getElementById('larder-best-new');
-            addToLarder([{ ...product, best: dateField.value }]);
+            addToLarder([{ ...product, best: dateField.value, ...(larderPlace ? { group: groupIn(larderPlace, guessGroup(product.name)) } : {}) }]);
             dateField.value = '';
             input.value = '';
             input.focus();
@@ -3867,7 +3916,10 @@ Regeln:
             document.getElementById('larder-amount').value = formatAmount(item);
             document.getElementById('larder-best').value = item.best;
             document.getElementById('larder-guess').classList.toggle('hidden', !item.guess);
-            document.getElementById('larder-group').innerHTML = LARDER_GROUPS.map(g => `<option ${g === item.group ? 'selected' : ''}>${esc(g)}</option>`).join('');
+            document.getElementById('larder-group').innerHTML = Object.entries(PLACES).map(([k, p]) => {
+                const options = LARDER_GROUPS.filter(g => placeOf(g) === k).map(g => `<option value="${esc(g)}" ${g === item.group ? 'selected' : ''}>${esc(k === 'vorrat' ? g : p.name)}</option>`).join('');
+                return k === 'vorrat' ? `<optgroup label="${p.name} (${p.note})">${options}</optgroup>` : options;
+            }).join('');
             document.getElementById('larder-modal').classList.remove('hidden');
         }
         function closeLarderItem() { document.getElementById('larder-modal').classList.add('hidden'); }
@@ -3885,7 +3937,14 @@ Regeln:
             const amount = parseAmount(text);
             if (text && amount.n === null) { showToast('Menge bitte so eintragen: 500 g, 2 Dosen oder 3'); return; }
             if (!item || !name || !canEditRecipes()) return;
-            changeLarder({ [item.id]: { name, ...amount, group: document.getElementById('larder-group').value, at: item.at, best: validDate(document.getElementById('larder-best').value), guess: item.guess && document.getElementById('larder-best').value === item.best } });
+            const group = document.getElementById('larder-group').value, moved = placeOf(group) !== placeOf(item.group);
+            let best = validDate(document.getElementById('larder-best').value), guess = item.guess && best === item.best;
+            // Umgeräumt: Ein Schätzwert gilt am neuen Ort nicht mehr. Aus dem Gefrierschrank heraus wird neu geschätzt.
+            if (moved && (guess || (!best && placeOf(item.group) === 'frost'))) {
+                best = readSetting(GUESS_OFF) ? '' : guessBest(name, group);
+                guess = !!best;
+            }
+            changeLarder({ [item.id]: { name, ...amount, group, at: item.at, best, guess } });
             closeLarderItem();
         }
         function deleteLarderItem() {
@@ -4453,7 +4512,7 @@ Regeln:
                 const name = word(x?.name, 60);
                 return {
                     name, line: word(x?.line, 80), amount: formatAmount(amount), price: Number(x?.price) || 0,
-                    group: LARDER_GROUPS.includes(x?.group) ? x.group : guessGroup(name),
+                    group: stock[x?.stock]?.group || (LARDER_GROUPS.includes(x?.group) ? x.group : guessGroup(name)),
                     stockId: Number.isInteger(x?.stock) && stock[x.stock] ? stock[x.stock].id : null,
                     shopIds: (Array.isArray(x?.shopping) ? x.shopping : []).filter(i => Number.isInteger(i) && wanted[i]).map(i => wanted[i].id),
                     checked: true
@@ -4491,7 +4550,8 @@ Regeln:
                             <input type="text" aria-label="Produkt" maxlength="60" value="${esc(x.name)}" ${x.take ? 'readonly' : ''} oninput="receiptItems[${i}].name = this.value" onchange="renameReceiptItem(${i})" class="min-w-0 flex-1 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-semibold">
                             <input type="text" aria-label="Menge" maxlength="30" value="${esc(x.amount)}" oninput="receiptItems[${i}].amount = this.value; renderTaking()" ${x.take ? 'placeholder="alles"' : ''} class="w-28 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
                         </div>
-                        ${x.take ? `<p id="taking-${i}" class="text-[11px] font-semibold break-words"></p>` : `<p class="text-[11px] text-slateMuted break-words">${x.line ? `Bon: ${esc(x.line)} · ` : ''}${esc(x.group)}${old ? ` · schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>`}
+                        ${x.take ? `<p id="taking-${i}" class="text-[11px] font-semibold break-words"></p>` : `<p class="text-[11px] text-slateMuted break-words">${x.line ? `Bon: ${esc(x.line)} · ` : ''}${old ? `Schon da: ${esc(formatAmount(old)) || 'ja'}` : ''}</p>
+                        <label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Lagerort<select onchange="setReceiptPlace(${i}, this.value)" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark">${placeOptions(placeOf(x.group))}</select></label>`}
                         ${x.take ? '' : `<label class="flex items-center gap-2 text-[11px] font-semibold text-slateMuted">Haltbar bis<input type="date" id="best-${i}" min="2020-01-01" max="2099-12-31" value="${validDate(x.best)}" onchange="setReceiptDate(${i}, this.value)" class="min-w-0 h-9 px-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-slateDark"><span id="guess-${i}" class="${x.guess ? '' : 'hidden '}text-amber-700">geschätzt</span></label>`}
                         ${x.planned ? `<p class="text-[11px] font-bold text-amber-700 break-words">${esc(x.planned)}</p>` : ''}
                         ${wanted.length && x.line ? `<p class="text-[11px] font-bold text-emerald-700 break-words"><i class="fa-solid fa-check mr-1"></i>Von der Einkaufsliste: ${esc(wanted.map(y => y.text).join(', '))}</p>` : ''}
@@ -4719,6 +4779,7 @@ Regeln:
                 for (const p of photos) request.push(await photoToPart(p.file, 1600));
                 const items = await askRecipeAi(request, 'article', isCurrent, text => parseSpokenLarder(text, stock, 'Auf den Fotos konnte die KI keinen Artikel erkennen. Am besten näher herangehen und für gutes Licht sorgen.'));
                 if (!isCurrent()) return;
+                usePlace(items);
                 items.forEach(guessItem);
                 receiptItems.push(...items);
                 mine.sent += photos.length;
@@ -4858,6 +4919,7 @@ Regeln:
 - Ist kein Produkt zu verstehen, antworte nur mit {"items": []}.`, await soundToPart(mine.blob)];
                 const items = await askRecipeAi(request, 'voice', isCurrent, text => mine.take ? parseTaking(text, stock) : parseSpokenLarder(text, stock));
                 if (!isCurrent()) return;
+                usePlace(items);
                 items.forEach(guessItem);
                 receiptItems.push(...items);
                 mine.blob = null;
@@ -4884,7 +4946,7 @@ Regeln:
                 return {
                     name, line: '', price: 0, checked: true, shopIds: [], best: validDate(x?.best),
                     amount: x?.amount !== null && n > 0 && n < 100000 ? formatAmount({ n: n * unit[1], unit: unit[0] }) : '',
-                    group: LARDER_GROUPS.includes(x?.group) ? x.group : guessGroup(name),
+                    group: stock[x?.stock]?.group || (LARDER_GROUPS.includes(x?.group) ? x.group : guessGroup(name)),
                     stockId: Number.isInteger(x?.stock) && stock[x.stock] ? stock[x.stock].id : null
                 };
             }).filter(x => x.name);
